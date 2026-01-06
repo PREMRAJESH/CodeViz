@@ -7,10 +7,10 @@
 <div align="center">
 
 ### Sorting Visualization
-![Bubble Sort Visualization](./public/demos/screenshot-sorting.png)
+<img src="./public/demos/screenshot-sorting.png" alt="Bubble Sort Visualization" height="500">
 
 ### Searching Visualization  
-![Binary Search Visualization](./public/demos/screenshot-searching.png)
+<img src="./public/demos/screenshot-searching.png" alt="Binary Search Visualization" height="500">
 
 **[📹 Watch Full Demo Video](./public/demos/demo.webp)**
 
