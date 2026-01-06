@@ -2,7 +2,19 @@
 
 > A beautiful, modern web application for visualizing code execution and algorithm behavior in real-time. Perfect for learning, teaching, and understanding how algorithms work step-by-step.
 
-![CodeViz Demo](file:///C:/Users/prem/.gemini/antigravity/brain/fcf9493f-30c7-481a-ac27-8a440a65b50a/codeviz_demo_video_1767716176051.webp)
+## 📸 Screenshots
+
+<div align="center">
+
+### Sorting Visualization
+![Bubble Sort Visualization](./public/demos/screenshot-sorting.png)
+
+### Searching Visualization  
+![Binary Search Visualization](./public/demos/screenshot-searching.png)
+
+**[📹 Watch Full Demo Video](./public/demos/demo.webp)**
+
+</div>
 
 ---
 
