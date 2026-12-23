@@ -110,8 +110,11 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
-    setState(loadState());
-    setHydrated(true);
+    const timer = setTimeout(() => {
+      setState(loadState());
+      setHydrated(true);
+    }, 0);
+    return () => clearTimeout(timer);
   }, []);
 
   // Apply .dark class and persist whenever settings/progress change after hydration.

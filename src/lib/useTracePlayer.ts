@@ -43,16 +43,19 @@ export function useTracePlayer({
   const safeIndex = Math.min(stepIndex, Math.max(0, totalSteps - 1));
 
   useEffect(() => {
-    const supported = isSpeechSupported();
-    setSpeechAvailable(supported);
-    if (!supported) {
-      setVoiceNotice("Browser voice synthesis is unavailable here; captions remain live.");
-    }
+    const initTimer = setTimeout(() => {
+      const supported = isSpeechSupported();
+      setSpeechAvailable(supported);
+      if (!supported) {
+        setVoiceNotice("Browser voice synthesis is unavailable here; captions remain live.");
+      }
+    }, 0);
     const unsub = subscribeVoicesChanged((list) => {
       setVoices(list);
       if (list.length > 0) setVoiceNotice(null);
     });
     return () => {
+      clearTimeout(initTimer);
       unsub();
       cancelSpeechRef.current?.();
       cancelSpeech();
@@ -172,8 +175,8 @@ export function useTracePlayer({
           setIsSpeaking(false);
         };
       }
-      setIsPlaying(false);
-      return;
+      const stopTimer = setTimeout(() => setIsPlaying(false), 0);
+      return () => clearTimeout(stopTimer);
     }
 
     if (!muted && isSpeechSupported() && captionText.trim()) {

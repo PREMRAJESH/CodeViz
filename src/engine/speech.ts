@@ -112,7 +112,9 @@ export function cancelSpeech(): void {
     clearTimeout(startTimer);
     startTimer = null;
   }
-  activeUtterance = null;
+  if (activeUtterance) {
+    activeUtterance = null;
+  }
   if (!isSpeechSupported()) return;
   try {
     window.speechSynthesis.cancel();

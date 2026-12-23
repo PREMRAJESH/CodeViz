@@ -62,21 +62,15 @@ export default function LessonWorkspace({ lessonId }: LessonWorkspaceProps) {
   );
   const [inputError, setInputError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<LessonTab>("execute");
-  const [language, setLanguage] = useState<CodeLanguage>(settings.defaultLanguage);
-  const [narrationDetail, setNarrationDetail] = useState<NarrationDetail>(
-    settings.narrationDetail
-  );
+  const [langOverride, setLangOverride] = useState<CodeLanguage | null>(null);
+  const [detailOverride, setDetailOverride] = useState<NarrationDetail | null>(null);
+  const language = langOverride ?? settings.defaultLanguage;
+  const narrationDetail = detailOverride ?? settings.narrationDetail;
+  const setLanguage = setLangOverride;
+  const setNarrationDetail = setDetailOverride;
   const [showCode, setShowCode] = useState(true);
   const [showExplain, setShowExplain] = useState(true);
   const [mobilePane, setMobilePane] = useState<MobilePane>("canvas");
-
-  useEffect(() => {
-    setLanguage(settings.defaultLanguage);
-  }, [settings.defaultLanguage]);
-
-  useEffect(() => {
-    setNarrationDetail(settings.narrationDetail);
-  }, [settings.narrationDetail]);
 
   const traceBuild = useMemo(() => {
     if (!lesson) return null;
@@ -105,11 +99,8 @@ export default function LessonWorkspace({ lessonId }: LessonWorkspaceProps) {
     initialSpeed: settings.defaultSpeed,
     initialMuted: !settings.voiceEnabled,
     voiceURI: settings.voiceURI,
+    onStepChange: setCaptionSnapshotIdx,
   });
-
-  useEffect(() => {
-    setCaptionSnapshotIdx(player.stepIndex);
-  }, [player.stepIndex]);
 
   useEffect(() => {
     if (lesson) recordLessonVisit(lesson.id, player.stepIndex);
