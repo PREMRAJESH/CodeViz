@@ -1,0 +1,1276 @@
+CodeViz has the potential to become much more than a DSA visualizer. I'd approach it as a premium interactive computer science learning platform, where students don't just see an algorithm execute — they understand what's happening, why it's happening, and how the data changes at every step.
+
+And I agree with your concern about the current visualizations. Simply moving boxes around, highlighting array elements, or displaying code line by line isn't enough.
+
+What you're describing is closer to watching a high-quality animated explainer video, except the learner controls the animation, changes inputs, steps backwards, listens to explanations, and explores the underlying data structure.
+
+I would build this around three principles:
+1. Visual storytelling: Every algorithm has a beginning, a problem, a sequence of events, and a conclusion.
+2. Technical correctness: Every animation is driven by a verified algorithm implementation, not AI-generated guesses.
+3. Complete DSA coverage: Arrays, linked lists, stacks, queues, trees, heaps, graphs, hashing, sorting, searching, recursion, greedy, DP, tries, and advanced topics.
+Let's establish the architecture before asking an AI coding agent to redesign the repository.
+1. What I found in your existing CodeViz repository
+I inspected the public GitHub repository and its README.
+CodeViz
+
+Next.js 16 · React 19 · TypeScript · Tailwind · Monaco · Framer Motion
+
+4 commits shown in the inspected repository snapshot.
+
+Open GitHub repository
+Your current project already has a foundation:
+Existing component	Current functionality
+CodeVisualizer	Main visualization orchestrator
+CodeEditor	Monaco editor
+ControlPanel	Playback controls
+VariablesPanel	Variable tracking
+SortingVisualizer	Animated bars
+SearchingVisualizer	Search pointers
+FlowDiagram	Execution flow
+codeExecutor	JavaScript instrumentation and pseudo-execution
+The biggest problem isn't the styling. It's the visualization architecture.
+
+Your README describes five-language support, but Python, Java, C and C++ currently use pseudo-execution rather than the same kind of actual execution tracing as JavaScript. The documented visualizers are primarily sorting, searching and generic flow diagrams. GitHub
+
+
+This explains why adding more algorithms without redesigning the underlying engine could produce more unreliable visualizations.
+My proposed direction
+Don't build 100 independent animations.
+
+Build a visualization engine that understands different types of data structures and operations. Then give it specialized renderers.
+CodeViz architecture
+Algorithm specification
+
+Input · Rules · Operations · Expected output
+Deterministic execution engine
+
+Produces verified, ordered execution events
+Shared visualization timeline
+
+Snapshots · Events · Code line · Explanation · Metrics
+Array renderer
+
+Sorting, searching
+Pointer renderer
+
+Linked lists
+Tree renderer
+
+BST, heaps, tries
+Graph renderer
+
+BFS, DFS, shortest paths
+Stack renderer
+
+Stack, queue, recursion
+DP renderer
+
+Memoization, tables
+Learning experience
+
+Animation · Narration · Code highlighting · Step controls
+This is the most important architectural decision I'd make before adding hundreds of DSA examples.
+2. How the visualization should actually work
+Think about an animated educational video, but make every frame interactive.
+
+For example, consider Heap Sort.
+14
+A learner shouldn't just see a collection of bars changing position.
+
+They should see:
+1. An array transformed into a binary tree.
+2. The parent and child relationships.
+3. The heap property being checked.
+4. The comparison between parent and children.
+5. The swap, with the affected nodes moving.
+6. The heap boundary shrinking after extraction.
+7. The sorted portion accumulating.
+8. The final array and complexity analysis.
+At every step, the code, data structure, explanation and counters should agree.
+The visualization experience
+I recommend this layout:
+CODEVIZ / PLAYGROUND
+Interactive lesson
+Heap Sort
+
+C++ · O(n log n)
+LIVE VISUALIZATION
+
+STEP 04 · COMPARE CHILDREN
+
+Compare the parent with its children to identify the largest value.
+Execution metrics
+Comparisons
+
+4
+
+Swaps
+
+2
+WHAT'S HAPPENING?
+
+The algorithm is checking whether the parent violates the max-heap property. If a child is larger, it must move upward.
+Code execution
+Line 12
+if (arr[largest] < arr[child]) {
+    largest = child;
+}
+Illustrative interface concept, not a live execution of your repository.
+Every visualization should have five synchronized layers
+Layer	What it displays
+Structure	Actual data structure state
+Motion	What changed and how
+Code	Current executed line
+Explanation	Why the operation happened
+Analysis	Complexity, comparisons, memory
+Important: The animation should be a deterministic playback of recorded events. Don't let an LLM decide where a node moves or which element gets swapped.
+3. The complete DSA coverage
+Your Striver reference is a good curriculum foundation.
+
+I checked the current official A2Z sheet. It lists 495 learning items, organized into 19 modules and 95 focused sections, with 400+ practice problems and theory lessons. takeUforward+1
+
+
+Official Striver A2Z DSA Sheet · Codolio question tracker
+
+I would use the sheet as a curriculum coverage reference, not copy its paid or copyrighted explanations. CodeViz should have its own independently written explanations, implementations and visual assets.
+
+Here is the coverage I would build.
+01
+Foundations
+
+Programming basics, patterns, time and space complexity
+02
+Sorting
+
+Selection, bubble, insertion, merge, quick, counting, radix
+03
+Arrays
+
+Traversal, prefix sums, Kadane, two-dimensional arrays
+04
+Hashing
+
+Hash tables, collision handling, maps, sets
+05
+Binary Search
+
+1D, 2D, answer-space, rotated arrays
+06
+Strings
+
+Pattern matching, KMP, Z algorithm, rolling hash
+07
+Recursion & Backtracking
+
+Call stack, subsets, permutations, N-Queens
+08
+Linked Lists
+
+Singly, doubly, circular, reversal, cycle detection
+09
+Bit Manipulation
+
+Bitwise operations, masks, XOR, subsets
+10
+Greedy
+
+Intervals, scheduling, activity selection
+11
+Sliding Window & Two Pointers
+
+Fixed and variable windows, pointer movement
+12
+Stacks & Queues
+
+Monotonic stack, deque, expression conversions
+13
+Binary Trees
+
+Traversals, height, diameter, views, LCA
+14
+Binary Search Trees
+
+Insert, delete, search, validation
+15
+Heaps
+
+Min/max heap, heapify, priority queue, heap sort
+16
+Graphs
+
+BFS, DFS, topological sort, MST, shortest paths
+17
+Dynamic Programming
+
+Memoization, tabulation, LIS, knapsack, DP on grids
+18
+Tries
+
+Prefix trees, insert, search, deletion
+19
+Advanced Maths & Algorithms
+
+Number theory, combinatorics, advanced string algorithms
+One distinction: curriculum coverage and visualization coverage are different. Some topics need animations; others need interactive diagrams, state tables, call stacks or mathematical explanations.
+
+For example:
+- Heap: binary tree + array synchronization.
+- Graph: adjacency list + graph traversal + queue.
+- DP: recursive call tree + memo table + tabulation table.
+- Recursion: stack frames + return values.
+- Hashing: buckets + collisions + resizing.
+- Trie: prefix tree + character-by-character traversal.
+This is how you avoid forcing every algorithm into the same bar-chart visualizer.
+4. How to make animations feel like explainer videos
+This is where I would invest most of the engineering effort.
+
+I recommend four visualization modes.
+Mode A — Algorithm animation
+
+Sorting, searching, two pointers, sliding windows. Elements move, compare, swap and transform.
+Mode B — Structural animation
+
+Linked lists, stacks, queues, trees, heaps and tries. Show relationships and memory structure.
+Mode C — Computational storytelling
+
+Recursion trees, call stacks, DP tables, graph traversal and state transitions.
+Mode D — Concept explanation
+
+Complexity, memory allocation, hashing, graph theory and mathematical concepts. Use diagrams that progressively build as the explanation unfolds.
+Voice-over: yes, but do it properly
+I would make narration a core feature, not an afterthought.
+
+A lesson should have:
+- Automatic narration for each important operation.
+- Captions synchronized with the current animation.
+- Play, pause, replay and mute.
+- Adjustable narration speed.
+- A toggle between concise and detailed explanations.
+For example:
+"We are now examining the root of the heap. Its left child has a larger value. Since this is a max heap, the largest element must occupy the parent position. We will therefore swap these two nodes."
+
+The important implementation detail:
+
+Narration must be attached to the execution event ID.
+
+Don't ask an AI to generate a new explanation every time the user presses Next. That could introduce contradictions. Write and verify narration alongside each algorithm's event definitions.
+
+For a zero-cost initial implementation, use browser speech synthesis, with pre-authored narration text. You can introduce recorded narration later.
+5. The technical architecture I recommend
+This is the most important part of the redesign.
+A. Build a trace-based execution system
+Instead of directly animating React components while an algorithm runs, first generate an execution trace.
+
+For example:
+type VisualizationEvent = {
+  id: string;
+  step: number;
+  type: string;
+
+  line?: number;
+
+  state: {
+    array?: number[];
+    activeIndices?: number[];
+    sortedIndices?: number[];
+    heap?: {
+      values: number[];
+      activeSize: number;
+    };
+  };
+
+  explanation: string;
+  narration?: string;
+
+  metrics?: {
+    comparisons?: number;
+    swaps?: number;
+  };
+};
+This is an illustrative starting contract, not the complete final schema. Different structures need typed state contracts.
+
+For Heap Sort, events might be:
+HEAPIFY_START
+COMPARE_PARENT_CHILD
+SELECT_LARGEST_CHILD
+SWAP_NODES
+HEAPIFY_COMPLETE
+EXTRACT_MAX
+REDUCE_HEAP_SIZE
+SORT_COMPLETE
+The actual event data should contain enough information to reproduce the complete state at each step.
+B. Use snapshots and deterministic playback
+Execution trace
+1. Step 0 — Initial state
+   
+   Array: [4, 10, 3, 5, 1]
+2. Step 1 — Compare
+   
+   Compare the root with its children.
+3. Step 2 — Select
+   
+   Select the largest child.
+4. Step 3 — Swap
+   
+   Swap the root and selected child.
+5. Step 4 — Continue
+   
+   Restore the heap property.
+Illustrative event sequence. Actual events must be generated from the verified heap algorithm.
+The timeline should support:
+- Forward and backward navigation.
+- Seeking to any step.
+- Playback speed.
+- Replay.
+- Deterministic reconstruction.
+- Synchronization with code and narration.
+For performance, use periodic state snapshots rather than replaying thousands of events from the beginning every time.
+C. Specialized renderers
+I would organize the visualizers into reusable families:
+visualization-engine/
+├── core/
+│   ├── event-types.ts
+│   ├── trace-builder.ts
+│   ├── snapshot-manager.ts
+│   ├── playback-controller.ts
+│   └── validation.ts
+│
+├── renderers/
+│   ├── array/
+│   ├── linked-list/
+│   ├── stack-queue/
+│   ├── tree/
+│   ├── heap/
+│   ├── graph/
+│   ├── trie/
+│   ├── recursion/
+│   ├── dynamic-programming/
+│   └── hashing/
+│
+├── narration/
+│   ├── narration-schema.ts
+│   ├── speech-controller.ts
+│   └── captions.ts
+│
+└── algorithms/
+    ├── sorting/
+    ├── searching/
+    ├── arrays/
+    ├── linked-list/
+    ├── trees/
+    ├── heaps/
+    ├── graphs/
+    └── dynamic-programming/
+Use SVG for diagrams and relationships, CSS/Framer Motion for transitions, and Canvas only when large-scale rendering genuinely needs it.
+
+Don't install five animation libraries just to make the project look sophisticated.
+6. The documentation files to add to your repository
+I strongly recommend creating a docs/ directory and making the AI coding agent follow it.
+
+These files will become the project's technical source of truth.
+Recommended documentation structure
+Essential
+CodeViz/
+├── AGENTS.md
+├── README.md
+│
+├── docs/
+│   ├── PRODUCT_VISION.md
+│   ├── DESIGN_SYSTEM.md
+│   ├── VISUALIZATION_ARCHITECTURE.md
+│   ├── DSA_CURRICULUM.md
+│   ├── ALGORITHM_SPECIFICATION.md
+│   ├── ANIMATION_GUIDELINES.md
+│   ├── NARRATION_SYSTEM.md
+│   ├── TESTING_AND_VALIDATION.md
+│   └── IMPLEMENTATION_ROADMAP.md
+│
+└── src/
+Do not replace your existing source structure immediately. These are documentation targets; implementation should be mapped to the actual repository first.
+Here is what each file should enforce:
+File	Responsibility
+AGENTS.md	Rules the coding agent must obey
+PRODUCT_VISION.md	What CodeViz is becoming
+DESIGN_SYSTEM.md	Premium visual identity and components
+VISUALIZATION_ARCHITECTURE.md	Engine, event system, renderers
+DSA_CURRICULUM.md	Complete topic and concept inventory
+ALGORITHM_SPECIFICATION.md	Correctness contract for algorithms
+ANIMATION_GUIDELINES.md	How visual storytelling should work
+NARRATION_SYSTEM.md	Voice-over and synchronized explanations
+TESTING_AND_VALIDATION.md	How to prevent incorrect visualizations
+IMPLEMENTATION_ROADMAP.md	Controlled development stages
+File 1 — AGENTS.md
+This is the most important file because it tells Claude Code, Codex or another coding agent how to work on the project.
+
+# CodeViz — Agent Engineering Rules
+
+## 1. Project Identity
+
+CodeViz is an interactive Data Structures and Algorithms
+learning platform.
+
+Its purpose is to teach algorithms through accurate,
+high-quality visual explanations and deterministic execution.
+
+It is NOT a generic AI chatbot or a collection of decorative
+animations.
+
+## 2. Before Changing Anything
+
+- Inspect the complete existing repository.
+- Read this file and all relevant files in /docs.
+- Inspect package.json and existing dependencies.
+- Trace the current execution and visualization pipeline.
+- Identify existing bugs before replacing components.
+- Create an implementation plan before major refactoring.
+- Never assume that README descriptions reflect actual behavior.
+
+## 3. Technical Integrity
+
+- TypeScript strict mode.
+- Avoid `any` unless explicitly justified.
+- Every algorithm must have a deterministic implementation.
+- Every visualization must originate from verified execution data.
+- Never fabricate algorithm states.
+- Never use random values as execution results.
+- Never hardcode visual states to simulate successful execution.
+- Every displayed metric must be calculated from real operations.
+- Code highlighting must match the execution trace.
+- Narration must describe the current event accurately.
+
+## 4. Architecture Rules
+
+Separate:
+1. Algorithm implementation.
+2. Execution tracing.
+3. State snapshots.
+4. Visualization rendering.
+5. Playback controls.
+6. Narration and captions.
+
+Do not put algorithm logic inside React presentation components.
+
+Do not couple one algorithm to one generic renderer
+when a reusable structure renderer is appropriate.
+
+## 5. Visual Quality
+
+- Premium, restrained, editorial product design.
+- No generic AI-generated landing page aesthetic.
+- No excessive gradients, neon colors or glassmorphism.
+- No unnecessary floating elements or decorative animations.
+- Clear typography and consistent spacing.
+- Prioritize the visualization over decorative UI.
+- Animations must communicate meaningful state changes.
+
+## 6. Correctness and Testing
+
+Before marking an algorithm complete:
+
+- Verify input constraints.
+- Verify expected output.
+- Test edge cases.
+- Verify every state transition.
+- Verify reverse playback.
+- Verify metrics.
+- Verify code line synchronization.
+- Verify responsive rendering.
+- Run automated tests.
+
+A visually attractive but technically incorrect
+visualization is considered a failed implementation.
+
+## 7. Scope Control
+
+- Never implement the entire curriculum in one giant change.
+- Implement and test one algorithm at a time.
+- Reuse existing dependencies where possible.
+- Do not rewrite working systems without evidence.
+- Do not remove existing features without approval.
+- Update documentation when architecture changes.
+
+## 8. Completion Reports
+
+After every implementation stage, report:
+
+- Files created or modified.
+- Features implemented.
+- Tests executed and results.
+- Known limitations.
+- Remaining tasks.
+
+Never claim that a feature works without testing it.
+
+File 2 — docs/VISUALIZATION_ARCHITECTURE.md
+
+# CodeViz Visualization Architecture
+
+## Objective
+
+Create a deterministic, reusable engine that transforms
+algorithm execution into synchronized visual experiences.
+
+## Core Pipeline
+
+Algorithm
+    ↓
+Execution Engine
+    ↓
+Event Trace
+    ↓
+State Snapshots
+    ↓
+Playback Controller
+    ↓
+Specialized Renderer
+    ↓
+Code + Explanation + Narration
+
+## Core Principles
+
+1. The algorithm is the source of truth.
+2. Events describe actual operations.
+3. Renderers never invent algorithm states.
+4. Playback must be deterministic.
+5. Previous states must be reconstructable.
+6. Metrics must be derived from actual operations.
+7. Explanations must match the current event.
+
+## Event Contract
+
+Every event should support:
+
+- Unique event ID.
+- Sequential step number.
+- Operation type.
+- Previous state or reproducible state reference.
+- Resulting state or state transition.
+- Source code line where available.
+- Human-readable explanation.
+- Optional narration.
+- Relevant metrics.
+
+Use discriminated TypeScript unions for different
+event and state types.
+
+Do not use a single optional-field object as the
+permanent contract for every data structure.
+
+## Renderer Families
+
+### Array Renderer
+- Sorting
+- Searching
+- Two pointers
+- Sliding window
+- Prefix sums
+
+### Linked List Renderer
+- Node creation
+- Pointer changes
+- Insertion
+- Deletion
+- Reversal
+- Cycle detection
+
+### Tree Renderer
+- Binary trees
+- BST
+- Traversals
+- Height and diameter
+- Lowest common ancestor
+
+### Heap Renderer
+- Array representation
+- Tree representation
+- Heapify
+- Insert
+- Extract
+- Heap sort
+
+### Graph Renderer
+- Nodes and edges
+- Adjacency list
+- BFS
+- DFS
+- Topological sorting
+- Shortest paths
+- Minimum spanning trees
+
+### Stack and Queue Renderer
+- Push and pop
+- Enqueue and dequeue
+- Call stack
+- Monotonic stack
+
+### Dynamic Programming Renderer
+- Recursion tree
+- Memoization cache
+- Tabulation table
+- State transitions
+- Reconstruction of answers
+
+### Trie Renderer
+- Character nodes
+- Prefix traversal
+- Insert and search
+- Terminal markers
+
+### Hashing Renderer
+- Hash function
+- Buckets
+- Collisions
+- Chaining
+- Open addressing
+- Resizing
+
+## Playback Requirements
+
+- Play / Pause
+- Next / Previous
+- First / Last
+- Seek
+- Speed adjustment
+- Reset
+- Deterministic replay
+- Snapshot restoration
+
+## Performance
+
+- Avoid unnecessary full-tree re-renders.
+- Animate only affected elements.
+- Use memoized state where appropriate.
+- Handle large traces efficiently.
+- Support reduced motion preferences.
+- Clean up playback resources on unmount.
+
+## Non-Goals
+
+- AI-generated algorithm state.
+- Arbitrary animations unrelated to execution.
+- Fake metrics.
+- Unverified pseudo-execution presented as real execution.
+
+File 3 — docs/ANIMATION_GUIDELINES.md
+
+# CodeViz Animation Guidelines
+
+## Design Goal
+
+The visualization should feel like a carefully directed
+educational explainer, not a debugging console with moving boxes.
+
+## Every Lesson Has Five Stages
+
+1. Introduction: What problem are we solving?
+2. Setup: Show the input and initial structure.
+3. Execution: Explain each meaningful operation.
+4. Resolution: Show the final state.
+5. Analysis: Explain complexity and trade-offs.
+
+## Animation Rules
+
+Every animation must communicate an actual operation.
+
+Examples:
+
+- Comparison: Visually identify both compared elements.
+- Swap: Move elements to their new positions.
+- Insertion: Show where the new element enters.
+- Deletion: Show the removed element and resulting state.
+- Traversal: Highlight the current node and traversal order.
+- Recursion: Show function calls and returning values.
+- Graph search: Highlight visited nodes and frontier.
+- DP: Reveal computed states and dependencies.
+
+## Motion
+
+- Use smooth, intentional transitions.
+- Avoid excessive bouncing and elastic effects.
+- Use consistent timing for equivalent operations.
+- Preserve spatial continuity.
+- Use visual hierarchy to direct attention.
+- Avoid animating unrelated components.
+
+## User Controls
+
+- Play and pause.
+- Previous and next step.
+- Seek through the timeline.
+- Adjust speed.
+- Restart.
+- Enable or disable narration.
+- Toggle explanations.
+
+## Accessibility
+
+- Support keyboard navigation.
+- Provide textual explanations for visual changes.
+- Respect reduced motion.
+- Never rely on color alone to communicate state.
+
+## Acceptance Criteria
+
+A learner must be able to understand:
+- What changed?
+- Where did it change?
+- Why did it change?
+- What happens next?
+- How does the code cause that change?
+
+File 4 — docs/TESTING_AND_VALIDATION.md
+
+# CodeViz Testing and Validation
+
+## Principle
+
+No visualization is complete until both its algorithm
+and its visual state transitions are verified.
+
+## Algorithm Tests
+
+For each algorithm:
+
+- Standard examples.
+- Empty input where applicable.
+- Single element.
+- Duplicate values.
+- Negative values where supported.
+- Already sorted input where relevant.
+- Reverse sorted input where relevant.
+- Boundary conditions.
+- Invalid input handling.
+
+## Trace Tests
+
+Verify:
+
+- Correct event ordering.
+- Correct before and after states.
+- No missing transitions.
+- No fabricated operations.
+- Correct metrics.
+- Correct termination.
+- Deterministic results for identical inputs.
+
+## Playback Tests
+
+- First step.
+- Last step.
+- Forward.
+- Backward.
+- Pause.
+- Resume.
+- Seek.
+- Restart.
+- Speed changes.
+- Snapshot restoration.
+
+## Synchronization Tests
+
+- Correct code line.
+- Correct explanation.
+- Correct narration.
+- Correct active visual elements.
+- Correct complexity information.
+
+## Visual Regression
+
+Test every renderer at:
+- Desktop.
+- Tablet.
+- Mobile.
+
+## Completion Gate
+
+An algorithm can only be marked VERIFIED when:
+
+1. Its implementation passes correctness tests.
+2. Its event trace passes transition tests.
+3. Its visualization represents the actual state.
+4. Its playback works in both directions.
+5. Its explanations are technically accurate.
+
+Never mark untested algorithms as verified.
+
+File 5 — docs/DSA_CURRICULUM.md
+This file prevents your coding agent from forgetting entire data structures or randomly adding algorithms.
+
+# CodeViz DSA Curriculum
+
+## Curriculum Source
+
+Primary reference:
+https://takeuforward.org/prep-hub/strivers-a2z-dsa-sheet
+
+Secondary reference:
+https://codolio.com/question-tracker/sheet/strivers-a2z-dsa-sheet
+
+These are curriculum references, not sources of copied
+editorial content.
+
+## Coverage Requirements
+
+Track every topic independently.
+
+Each concept must have:
+
+- Unique ID.
+- Topic.
+- Subtopic.
+- Difficulty.
+- Learning objectives.
+- Prerequisites.
+- Algorithm specification.
+- Reference implementation.
+- Supported language implementations.
+- Visualization type.
+- Example inputs.
+- Expected outputs.
+- Complexity analysis.
+- Explanation.
+- Narration script.
+- Test cases.
+- Implementation status.
+
+## Visualization Status
+
+Use these statuses:
+
+- NOT_STARTED
+- SPECIFICATION
+- IMPLEMENTED
+- TESTED
+- VERIFIED
+
+## Curriculum Categories
+
+1. Programming Fundamentals
+2. Complexity Analysis
+3. Basic Mathematics
+4. Basic Arrays
+5. Sorting
+6. Hashing
+7. Binary Search
+8. Strings
+9. Recursion
+10. Backtracking
+11. Linked Lists
+12. Bit Manipulation
+13. Greedy Algorithms
+14. Sliding Window
+15. Two Pointers
+16. Stacks
+17. Queues
+18. Binary Trees
+19. Binary Search Trees
+20. Heaps
+21. Graphs
+22. Dynamic Programming
+23. Tries
+24. Advanced String Algorithms
+25. Advanced Mathematics
+
+## Additional Advanced Coverage
+
+Include when appropriate:
+
+- Disjoint Set Union.
+- Segment Trees.
+- Fenwick Trees.
+- Sparse Tables.
+- Topological Sorting.
+- Strongly Connected Components.
+- Network Flow.
+- Advanced Graph Algorithms.
+
+## Completion Rule
+
+A category is not complete merely because its page exists.
+
+Every listed concept must have a documented implementation
+and a tested learning experience.
+
+Maintain a coverage matrix and report actual completion
+rather than estimated completion.
+
+File 6 — docs/DESIGN_SYSTEM.md
+This prevents the redesign from becoming another generic AI-generated dashboard.
+
+# CodeViz Design System
+
+## Product Personality
+
+Premium technical education product.
+Precise, calm, intelligent, focused and trustworthy.
+
+The experience should feel like a mature developer tool
+combined with an excellent educational publication.
+
+## Visual Direction
+
+- Restrained editorial design.
+- Strong typography.
+- Generous spacing.
+- Precise alignment.
+- Subtle borders.
+- Consistent component geometry.
+- Clear visual hierarchy.
+- High-quality diagrams.
+
+## Avoid
+
+- Generic AI landing page templates.
+- Excessive gradients.
+- Neon colors.
+- Glassmorphism.
+- Glowing borders.
+- Excessive rounded cards.
+- Unnecessary decorative illustrations.
+- Fake dashboard statistics.
+- Excessive animations.
+
+## Suggested Palette
+
+Background: #F5F3EE
+Surface: #FFFFFF
+Primary text: #20241F
+Secondary text: #73766F
+Border: #E5E2DA
+Accent: #B87943
+Success: #47836A
+Error: #C65B50
+
+Dark visualization surfaces may use:
+#171B20
+#222932
+#E8E7E1
+
+## Typography
+
+Use a restrained combination of:
+- Editorial display typography for major headings.
+- A highly readable sans-serif for interfaces.
+- Monospaced typography for code and technical data.
+
+Avoid using too many font families.
+
+## Landing Page
+
+Sections:
+
+1. Navigation.
+2. Hero with a real working visualization.
+3. Interactive product demonstration.
+4. Supported data structures.
+5. Learning experience explanation.
+6. Curriculum overview.
+7. Code and execution synchronization.
+8. Final call to action.
+
+The hero must demonstrate the product, not simply
+display a large headline with decorative shapes.
+
+## Playground
+
+Prioritize the visualization canvas.
+
+Recommended layout:
+
+- Top: Algorithm name, category and complexity.
+- Left: Algorithm navigation and code.
+- Center: Large visualization canvas.
+- Right: Explanation, variables and metrics.
+- Bottom: Timeline and playback controls.
+
+Allow panels to collapse on smaller screens.
+
+## Responsive Design
+
+Desktop: Multi-panel learning workspace.
+
+Tablet: Collapsible side panels.
+
+Mobile: Focused visualization with accessible
+controls and expandable explanation/code panels.
+
+## Interaction
+
+Every button must have a real action.
+Every navigation item must lead somewhere.
+Every demonstration must execute correctly.
+
+7. The actual prompt to give Claude Code / Codex
+Don't give the coding agent a one-line instruction like "make my UI premium and add all DSA."
+
+That is how you get a redesigned homepage, a few fake visualizations, and an incomplete project.
+
+I would give it a staged assignment.
+CODEVIZ — Product Redesign & Visualization Engineering Brief
+You are acting as a senior product designer, frontend architect, computer science educator, and visualization engineer.
+
+Your task is to transform the existing CodeViz repository into a premium, production-quality interactive Data Structures and Algorithms learning platform.
+
+Repository: https://github.com/PREMRAJESH/CodeViz
+PRODUCT VISION
+CodeViz should allow a learner to understand how algorithms and data structures work through interactive, cinematic, technically accurate visual explanations.
+
+The experience should feel like watching a professionally produced computer science explainer, except the learner can control every step.
+
+The product must prioritize:
+1. Technical correctness.
+2. Exceptional visual explanations.
+3. A premium enterprise-quality interface.
+4. Complete DSA curriculum coverage.
+5. Reusable architecture.
+6. Accessibility and performance.
+PHASE 1 — REPOSITORY AUDIT
+Before writing code:
+- Inspect the entire repository.
+- Understand the existing architecture.
+- Inspect all existing visualizers.
+- Inspect the code execution engine.
+- Identify why current visualizations fail.
+- Identify incorrect assumptions in existing implementations.
+- Inspect dependencies and reusable components.
+- Identify existing features worth preserving.
+Create docs/REPOSITORY_AUDIT.md.
+
+For every major problem, document:
+- File location.
+- Current behavior.
+- Root cause.
+- Proposed solution.
+- Testing requirements.
+Do not start by replacing the entire application.
+PHASE 2 — PRODUCT REDESIGN
+Build a completely redesigned landing page.
+
+The product must look like a premium technical education platform, not a generic AI SaaS template.
+
+Design requirements:
+- Strong typography.
+- Sophisticated spacing.
+- Restrained colors.
+- Excellent visual hierarchy.
+- Precise interaction design.
+- Professional navigation.
+- Responsive layouts.
+- High-quality visualization demonstrations.
+Avoid:
+- Generic AI aesthetics.
+- Excessive gradients.
+- Neon colors.
+- Glassmorphism.
+- Unnecessary blur.
+- Decorative elements without purpose.
+- Fake product statistics.
+- Generic AI-generated illustrations.
+The landing page must contain a REAL working visualization.
+
+Create:
+- A compelling hero section.
+- An interactive algorithm demonstration.
+- Data structure previews.
+- Curriculum overview.
+- Product capabilities.
+- A clear route into the learning playground.
+Do not create buttons that do nothing.
+PHASE 3 — VISUALIZATION ENGINE
+Redesign the execution and visualization architecture around deterministic event traces.
+
+Separate:
+1. Algorithm implementations.
+2. Execution event generation.
+3. State snapshots.
+4. Playback controls.
+5. Specialized renderers.
+6. Code synchronization.
+7. Explanations.
+8. Narration.
+Every animation must represent a real algorithm operation.
+
+Never invent state transitions or metrics.
+
+The engine must support:
+- Forward and backward playback.
+- Seeking.
+- Playback speed.
+- Reset.
+- Snapshot restoration.
+- Code-line synchronization.
+- Event explanations.
+- Narration synchronization.
+PHASE 4 — SPECIALIZED VISUALIZERS
+Build reusable renderers for:
+- Arrays.
+- Linked lists.
+- Stacks and queues.
+- Binary trees.
+- Binary search trees.
+- Heaps.
+- Graphs.
+- Tries.
+- Hash tables.
+- Recursion.
+- Dynamic programming.
+Do not force all algorithms into the same visualization style.
+
+For heaps, show both tree and array representations.
+
+For graphs, show nodes, edges, adjacency structures, traversal frontiers and visited states.
+
+For dynamic programming, show recursion trees, memoization and tabulation.
+
+For linked lists, show actual pointer relationships.
+
+For recursion, show function calls and returns.
+PHASE 5 — COMPLETE DSA CURRICULUM
+Use the official Striver A2Z sheet and Codolio tracker as curriculum references.
+
+Official reference:
+https://takeuforward.org/prep-hub/strivers-a2z-dsa-sheet
+
+Secondary reference:
+https://codolio.com/question-tracker/sheet/strivers-a2z-dsa-sheet
+
+Create a structured curriculum covering fundamentals through advanced algorithms.
+
+Every concept must have:
+- A specification.
+- Learning objectives.
+- Prerequisites.
+- A verified implementation.
+- Example inputs.
+- Expected outputs.
+- Complexity analysis.
+- An appropriate visualization.
+- An explanation.
+- Tests.
+- Completion status.
+Do not claim complete DSA coverage until every planned concept has been implemented and verified.
+PHASE 6 — EXPLAINER AND VOICE SYSTEM
+Create a narration system synchronized with execution events.
+
+Every major event should have:
+- A concise explanation.
+- An optional detailed explanation.
+- Narration text.
+- Captions.
+- A matching visual state.
+Begin with browser-native speech synthesis.
+
+Do not require paid AI APIs.
+
+Do not generate narration dynamically in a way that can contradict the algorithm.
+PHASE 7 — QUALITY ASSURANCE
+For every algorithm, verify:
+- Correct output.
+- Edge cases.
+- Event sequence.
+- State transitions.
+- Metrics.
+- Code highlighting.
+- Explanation.
+- Reverse playback.
+- Deterministic replay.
+- Mobile rendering.
+A beautiful animation that shows the wrong algorithm state is a failed feature.
+IMPLEMENTATION RULES
+- Work in small, independently testable stages.
+- Preserve existing functionality unless replacement is justified.
+- Prefer existing dependencies.
+- Avoid unnecessary packages.
+- Maintain strict TypeScript types.
+- Keep algorithm logic outside React presentation components.
+- Update documentation when architecture changes.
+- Never use mock data as evidence of completed functionality.
+- Never claim tests passed without running them.
+FINAL EXPECTATION
+The finished product should feel like a serious computer science learning environment.
+
+A student should be able to choose a data structure, understand its underlying representation, execute an algorithm, observe every meaningful operation, hear an explanation, inspect the code and replay the complete process.
+
+Do not attempt to complete the entire curriculum in one implementation pass.
+
+Start with the audit, establish the architecture, implement one excellent end-to-end learning experience, verify it, and then expand systematically.
+8. Implementation roadmap — don't build everything at once
+I'd use these milestones:
+1. Repository audit and product redesign
+   Start here
+   - Understand existing bugs.
+   - Create documentation.
+   - Redesign landing page.
+   - Establish design system.
+2. Visualization engine
+   - Event trace architecture.
+   - State snapshots.
+   - Playback controller.
+   - Code synchronization.
+3. First five excellent visualizations
+   - Bubble Sort.
+   - Binary Search.
+   - Linked List Reversal.
+   - Binary Tree Traversal.
+   - Heapify.
+   These test five substantially different visualization requirements.
+4. Remaining data structures
+   - Graphs.
+   - Stacks and queues.
+   - Tries.
+   - Hashing.
+   - Dynamic programming.
+5. Complete curriculum
+   - Map the A2Z topics.
+   - Add algorithms individually.
+   - Verify all implementations.
+   - Add progress tracking.
+6. Narration and polish
+   - Voice-over.
+   - Captions.
+   - Accessibility.
+   - Performance.
+   - Mobile experience.
+9. Three important decisions I'd make
+1. Don't make AI responsible for algorithm correctness.
+
+Use deterministic TypeScript implementations and test suites. AI can help write explanations, generate narration drafts and assist with creating algorithm specifications, but those outputs must be reviewed and verified.
+
+2. Don't make all visualizations look alike.
+
+A heap should look like a heap. A graph should look like a graph. A DP problem should look like a computational state space.
+
+3. Don't prioritize the landing page over the actual product.
+
+Your landing page should demonstrate the quality of the learning experience. A beautiful homepage with mediocre visualizations defeats the entire purpose of CodeViz.
+10. What I need from you next
+I have two things I'd like to inspect before we start implementing.
+1. Can you share the actual project files?
+
+The public README gives me the broad architecture, but I haven't inspected the actual source code or reproduced your visualization bugs. A ZIP of the repository (without node_modules, .next or secrets) would let me diagnose the exact problem.
+
+2. Choose the initial redesign direction.
+
+WHAT SHOULD WE PRIORITIZE?
+Landing page and visualization engine together
+Visualization engine first
+Landing page first
+VISUAL DIRECTION
+Warm, premium editorial light theme
+Sophisticated dark developer workspace
+Light marketing site + dark learning workspace
+Confirm direction
+My personal recommendation is light marketing site + dark learning workspace, with the visualization canvas receiving most of the screen.
+
+And yes, share your Striver sheet export if you have one. It will help us create an exact topic-to-visualization coverage matrix rather than relying on an approximate curriculum.
+
+I want CodeViz to become something where a student can open Heapify, watch the entire operation unfold, understand every comparison, listen to the explanation, and finally implement it themselves.
+
+That's the product worth building.
+
+Useful references:
+- Your CodeViz repository
+- Striver A2Z curriculum
+- Codolio tracker
+- VisuAlgo — algorithm visualization reference
+- Algorithm Visualizer — interactive execution reference

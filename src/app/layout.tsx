@@ -1,13 +1,30 @@
 import type { Metadata } from "next";
+import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import { ThemeProvider } from "@/components/ThemeProvider";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { AppStoreProvider } from "@/lib/store";
+
+const geist = Geist({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-geist",
+  display: "swap",
+});
+
+const geistMono = Geist_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-geist-mono",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
-  title: "CodeViz - Interactive Code & Algorithm Visualizer",
-  description: "Visualize code execution step-by-step. Learn algorithms interactively with sorting, searching, and graph visualizations.",
-  keywords: "code visualization, algorithm visualization, learn programming, data structures, sorting algorithms",
+  title: "CodeViz — Narrated Algorithm & Data Structure Lessons",
+  description:
+    "Deterministic, step-by-step DSA lessons synchronized with immutable snapshots, smooth element motion, highlighted code, counters, and voice narration across Striver's A2Z sheet.",
 };
+
+const THEME_INIT_SCRIPT = `(function(){try{var raw=localStorage.getItem('codeviz:state:v1');var dark=true;if(raw){var p=JSON.parse(raw);if(p&&p.settings&&p.settings.theme==='light'){dark=false;}}document.documentElement.classList.toggle('dark',dark);}catch(e){document.documentElement.classList.add('dark');}})();`;
 
 export default function RootLayout({
   children,
@@ -15,18 +32,18 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html
+      lang="en"
+      className={`dark ${geist.variable} ${geistMono.variable}`}
+      suppressHydrationWarning
+    >
       <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
-      <body className="antialiased" suppressHydrationWarning>
-        <ThemeProvider>
-          <ErrorBoundary>
-            {children}
-          </ErrorBoundary>
-        </ThemeProvider>
+      <body className="font-sans antialiased bg-canvas text-ink">
+        <AppStoreProvider>
+          <ErrorBoundary>{children}</ErrorBoundary>
+        </AppStoreProvider>
       </body>
     </html>
   );
