@@ -1,11 +1,15 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { MotionConfig, motion } from "framer-motion";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   Bookmark,
   Check,
+  ChevronLeft,
+  ChevronRight,
   ExternalLink,
   PanelLeftClose,
   PanelLeftOpen,
@@ -21,10 +25,12 @@ import {
 } from "lucide-react";
 import type { TraversalOrder } from "@/engine/algorithms/binaryTreeTraversal";
 import { resolveCodeView } from "@/engine/codeSnippets";
-import { resolveLessonById } from "@/engine/lessonResolver";
+import { ALL_ENGINES, resolveLessonById } from "@/engine/lessonResolver";
+import { STRIVER_SHEET, STRIVER_STEPS } from "@/engine/striverSheet";
 import { useAppStore, type CodeLanguage, type NarrationDetail } from "@/lib/store";
 import { SPEED_OPTIONS, useTracePlayer } from "@/lib/useTracePlayer";
 import VisualRenderer from "@/components/views/VisualRenderer";
+import { MotionTuningProvider, SMOOTH_EASE } from "@/components/views/motionConfig";
 import CodeBlock from "./CodeBlock";
 
 interface LessonWorkspaceProps {
@@ -41,10 +47,85 @@ const LANG_OPTIONS: { id: CodeLanguage; label: string }[] = [
 ];
 
 export default function LessonWorkspace({ lessonId }: LessonWorkspaceProps) {
+  const router = useRouter();
   const resolved = useMemo(() => resolveLessonById(lessonId), [lessonId]);
   const lesson = resolved?.lesson;
   const enhancement = resolved?.enhancement;
   const codeKey = resolved?.engineId ?? lessonId;
+
+  const navState = useMemo(() => {
+    const sheetIdx = STRIVER_SHEET.findIndex(
+      (p) => p.id === lessonId || p.lessonId === lessonId
+    );
+    if (sheetIdx >= 0) {
+      return {
+        currentValue: STRIVER_SHEET[sheetIdx].id,
+        positionLabel: `${sheetIdx + 1} / ${STRIVER_SHEET.length}`,
+        prevId: sheetIdx > 0 ? STRIVER_SHEET[sheetIdx - 1].id : null,
+        prevTitle: sheetIdx > 0 ? STRIVER_SHEET[sheetIdx - 1].title : null,
+        nextId:
+          sheetIdx < STRIVER_SHEET.length - 1
+            ? STRIVER_SHEET[sheetIdx + 1].id
+            : null,
+        nextTitle:
+          sheetIdx < STRIVER_SHEET.length - 1
+            ? STRIVER_SHEET[sheetIdx + 1].title
+            : null,
+        isStandalone: false,
+      };
+    }
+    const engineIdx = ALL_ENGINES.findIndex((e) => e.id === lessonId);
+    if (engineIdx >= 0) {
+      return {
+        currentValue: ALL_ENGINES[engineIdx].id,
+        positionLabel: `Lab ${engineIdx + 1} / ${ALL_ENGINES.length}`,
+        prevId: engineIdx > 0 ? ALL_ENGINES[engineIdx - 1].id : null,
+        prevTitle: engineIdx > 0 ? ALL_ENGINES[engineIdx - 1].title : null,
+        nextId:
+          engineIdx < ALL_ENGINES.length - 1
+            ? ALL_ENGINES[engineIdx + 1].id
+            : STRIVER_SHEET[0]?.id ?? null,
+        nextTitle:
+          engineIdx < ALL_ENGINES.length - 1
+            ? ALL_ENGINES[engineIdx + 1].title
+            : STRIVER_SHEET[0]?.title ?? null,
+        isStandalone: true,
+      };
+    }
+    return {
+      currentValue: lessonId,
+      positionLabel: `1 / ${STRIVER_SHEET.length}`,
+      prevId: null,
+      prevTitle: null,
+      nextId: STRIVER_SHEET[0]?.id ?? null,
+      nextTitle: STRIVER_SHEET[0]?.title ?? null,
+      isStandalone: false,
+    };
+  }, [lessonId]);
+
+  const groupedProblems = useMemo(() => {
+    const indexMap = new Map(STRIVER_SHEET.map((p, idx) => [p.id, idx + 1]));
+    return STRIVER_STEPS.map((meta) => ({
+      step: meta.step,
+      label: meta.title,
+      problems: STRIVER_SHEET.filter((p) => p.step === meta.step).map((p) => ({
+        problem: p,
+        num: indexMap.get(p.id) ?? 0,
+      })),
+    }));
+  }, []);
+
+  const navigateToLesson = (targetId: string) => {
+    if (!targetId || targetId === lessonId) return;
+    playerPauseSafe();
+    router.push(`/lesson/${targetId}`);
+  };
+
+  function playerPauseSafe() {
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+  }
   const {
     settings,
     progress,
@@ -71,6 +152,9 @@ export default function LessonWorkspace({ lessonId }: LessonWorkspaceProps) {
   const [showCode, setShowCode] = useState(true);
   const [showExplain, setShowExplain] = useState(true);
   const [mobilePane, setMobilePane] = useState<MobilePane>("canvas");
+  const hasSeparateTitleCode = Boolean(resolved?.problemCode && !resolved.hasExactEngineSync);
+  const [codeSource, setCodeSource] = useState<"problem" | "engine">("problem");
+  const activeCodeSource = hasSeparateTitleCode ? codeSource : "engine";
 
   const traceBuild = useMemo(() => {
     if (!lesson) return null;
@@ -80,27 +164,31 @@ export default function LessonWorkspace({ lessonId }: LessonWorkspaceProps) {
     return fallback.ok ? fallback.trace : null;
   }, [lesson, appliedInput]);
 
-  const snapshots = traceBuild?.snapshots ?? [];
+  const snapshots = useMemo(() => traceBuild?.snapshots ?? [], [traceBuild]);
   const totalSteps = snapshots.length;
 
-  const currentForCaption = snapshots[0];
-  const [captionSnapshotIdx, setCaptionSnapshotIdx] = useState(0);
-  const activeSnap = snapshots[Math.min(captionSnapshotIdx, Math.max(0, totalSteps - 1))] ?? currentForCaption;
-  const captionText = activeSnap
-    ? narrationDetail === "short"
-      ? activeSnap.narration.short
-      : activeSnap.narration.detailed
-    : "";
+  // Read exact caption synchronously by step index so voice never starts stale and gets cut mid-syllable.
+  const getCaptionText = useCallback(
+    (index: number) => {
+      const snap = snapshots[index];
+      if (!snap) return "";
+      return narrationDetail === "short" ? snap.narration.short : snap.narration.detailed;
+    },
+    [snapshots, narrationDetail]
+  );
 
   const player = useTracePlayer({
     totalSteps,
-    captionText,
+    getCaptionText,
+    captionKey: `${lesson?.id ?? lessonId}:${narrationDetail}:${totalSteps}`,
     active: activeTab === "execute",
     initialSpeed: settings.defaultSpeed,
     initialMuted: !settings.voiceEnabled,
     voiceURI: settings.voiceURI,
-    onStepChange: setCaptionSnapshotIdx,
   });
+
+  const captionText = getCaptionText(player.stepIndex);
+  const progressPct = totalSteps > 1 ? Math.round((player.stepIndex / (totalSteps - 1)) * 1000) / 10 : 100;
 
   useEffect(() => {
     if (lesson) recordLessonVisit(lesson.id, player.stepIndex);
@@ -208,9 +296,9 @@ export default function LessonWorkspace({ lessonId }: LessonWorkspaceProps) {
   return (
     <div className="min-h-screen lg:h-screen flex flex-col bg-canvas text-ink">
       {/* Top Bar */}
-      <header className="border-b border-hairline bg-surface px-4 py-3 shrink-0">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
+      <header className="border-b border-hairline bg-surface px-3 sm:px-4 py-3 shrink-0">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-2.5 sm:gap-3">
+          <div className="flex items-start sm:items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
             <Link
               href="/roadmap"
               className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-control border border-hairline text-ink-muted hover:text-ink hover:border-ink-muted transition-colors shrink-0"
@@ -218,26 +306,26 @@ export default function LessonWorkspace({ lessonId }: LessonWorkspaceProps) {
             >
               <ArrowLeft className="w-4 h-4" aria-hidden="true" />
             </Link>
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-baseline gap-x-2.5">
-                <h1 className="text-base sm:text-lg font-semibold tracking-tight truncate">
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-baseline gap-x-2">
+                <h1 className="text-sm sm:text-lg font-semibold tracking-tight leading-snug line-clamp-2 sm:truncate">
                   {lesson.title}
                 </h1>
                 <span
-                  className={`font-mono text-[11px] ${
+                  className={`font-mono text-[10px] sm:text-[11px] shrink-0 ${
                     resolved?.isBespoke ? "text-state-final" : "text-state-visited"
                   }`}
                 >
                   {resolved?.isBespoke ? lesson.status : `pattern lab · ${resolved?.engineId}`}
                 </span>
               </div>
-              <p className="font-mono text-[11px] text-ink-muted truncate tabular-nums">
+              <p className="font-mono text-[10px] sm:text-[11px] text-ink-muted truncate tabular-nums">
                 {lesson.sectionName} · {lesson.pattern} · {lesson.timeSummary} / {lesson.spaceSummary}
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             {/* Mark done / revision */}
             <button
               type="button"
@@ -327,13 +415,79 @@ export default function LessonWorkspace({ lessonId }: LessonWorkspaceProps) {
           </div>
         </div>
 
+        {/* In-Workspace Program Switcher & Prev/Next Bar */}
+        <nav
+          aria-label="Switch problem"
+          className="mt-2.5 pt-2.5 border-t border-hairline flex flex-wrap sm:flex-nowrap items-center gap-2"
+        >
+          <button
+            type="button"
+            disabled={!navState.prevId}
+            onClick={() => navState.prevId && navigateToLesson(navState.prevId)}
+            title={navState.prevTitle ? `Previous: ${navState.prevTitle}` : "First problem"}
+            aria-label={navState.prevTitle ? `Previous problem: ${navState.prevTitle}` : "Previous problem"}
+            className="min-h-[38px] sm:min-h-[34px] inline-flex items-center gap-1 px-2.5 rounded-control border border-hairline bg-canvas text-xs font-medium text-ink hover:border-ink-muted disabled:opacity-40 transition-colors shrink-0"
+          >
+            <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
+            <span className="hidden sm:inline">Prev</span>
+          </button>
+
+          <select
+            value={navState.currentValue}
+            onChange={(e) => navigateToLesson(e.target.value)}
+            aria-label="Select a problem to visualize"
+            className="min-h-[38px] sm:min-h-[34px] flex-1 min-w-[160px] px-2.5 rounded-control border border-hairline bg-canvas text-base sm:text-xs font-medium text-ink focus:border-accent truncate"
+          >
+            {navState.isStandalone && (
+              <optgroup label={`Standalone Engines & Labs (${ALL_ENGINES.length})`}>
+                {ALL_ENGINES.map((engine, idx) => (
+                  <option key={`engine-${engine.id}`} value={engine.id}>
+                    Lab {idx + 1}. {engine.title}
+                  </option>
+                ))}
+              </optgroup>
+            )}
+            {groupedProblems.map((group) => (
+              <optgroup
+                key={`step-${group.step}`}
+                label={`${group.label} (${group.problems.length})`}
+              >
+                {group.problems.map(({ problem: p, num }) => (
+                  <option key={p.id} value={p.id}>
+                    {num}. {p.title} ({p.difficulty})
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+
+          <span className="hidden md:inline font-mono text-[11px] text-ink-muted tabular-nums shrink-0 px-1">
+            {navState.positionLabel}
+          </span>
+
+          <button
+            type="button"
+            disabled={!navState.nextId}
+            onClick={() => navState.nextId && navigateToLesson(navState.nextId)}
+            title={navState.nextTitle ? `Next: ${navState.nextTitle}` : "Last problem"}
+            aria-label={navState.nextTitle ? `Next problem: ${navState.nextTitle}` : "Next problem"}
+            className="min-h-[38px] sm:min-h-[34px] inline-flex items-center gap-1 px-2.5 sm:px-3 rounded-control border border-accent/60 bg-raised text-xs font-semibold text-accent hover:border-accent disabled:opacity-40 transition-colors shrink-0"
+          >
+            <span>Next</span>
+            <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+          </button>
+        </nav>
+
         {/* Editable Input Bar */}
         <form
           onSubmit={handleApplyInput}
-          className="mt-3 pt-3 border-t border-hairline flex flex-wrap items-end gap-2.5"
+          className="mt-3 pt-3 border-t border-hairline flex flex-wrap items-end gap-2 sm:gap-2.5"
         >
           {lesson.inputFields.map((field) => (
-            <div key={field.key} className="flex flex-col gap-1 min-w-[180px] flex-1 max-w-sm">
+            <div
+              key={field.key}
+              className="flex flex-col gap-1 w-full sm:w-auto sm:min-w-[180px] flex-1 sm:max-w-sm"
+            >
               <label
                 htmlFor={`input-${field.key}`}
                 className="font-mono text-[11px] text-ink-muted"
@@ -348,21 +502,21 @@ export default function LessonWorkspace({ lessonId }: LessonWorkspaceProps) {
                   setRawInput((prev) => ({ ...prev, [field.key]: e.target.value }))
                 }
                 placeholder={field.placeholder}
-                className="min-h-[38px] font-mono text-xs px-3 py-1.5 rounded-control border border-hairline bg-canvas text-ink focus:border-accent"
+                className="min-h-[40px] sm:min-h-[38px] font-mono text-base sm:text-xs px-3 py-1.5 rounded-control border border-hairline bg-canvas text-ink focus:border-accent"
               />
             </div>
           ))}
 
           {lesson.id === "binary-tree-traversal" && (
-            <div className="flex flex-col gap-1">
+            <div className="flex flex-col gap-1 w-full sm:w-auto">
               <span className="font-mono text-[11px] text-ink-muted">Traversal Order</span>
-              <div className="inline-flex rounded-control border border-hairline bg-canvas p-0.5">
+              <div className="inline-flex rounded-control border border-hairline bg-canvas p-0.5 self-start">
                 {(["inorder", "preorder", "postorder"] as const).map((ord) => (
                   <button
                     key={ord}
                     type="button"
                     onClick={() => switchTreeOrder(ord)}
-                    className={`min-h-[32px] px-2.5 py-1 rounded-[6px] text-xs font-mono capitalize transition-colors ${
+                    className={`min-h-[34px] px-2.5 py-1 rounded-[6px] text-xs font-mono capitalize transition-colors ${
                       (appliedInput.order || "inorder") === ord
                         ? "bg-accent text-accent-ink font-semibold"
                         : "text-ink-muted hover:text-ink"
@@ -377,18 +531,18 @@ export default function LessonWorkspace({ lessonId }: LessonWorkspaceProps) {
 
           <button
             type="submit"
-            className="min-h-[38px] px-4 py-1.5 rounded-control bg-accent text-accent-ink text-xs font-semibold hover:opacity-90 transition-opacity whitespace-nowrap"
+            className="min-h-[40px] sm:min-h-[38px] px-4 py-1.5 rounded-control bg-accent text-accent-ink text-xs font-semibold hover:opacity-90 transition-opacity whitespace-nowrap"
           >
             Apply Input
           </button>
 
-          <div className="flex flex-wrap items-center gap-1.5 ml-auto">
+          <div className="flex flex-wrap items-center gap-1.5 sm:ml-auto">
             {lesson.presetInputs.map((preset) => (
               <button
                 key={preset.label}
                 type="button"
                 onClick={() => applyPreset(preset.raw)}
-                className="min-h-[34px] px-2.5 py-1 rounded-control border border-hairline bg-canvas text-[11px] text-ink-muted hover:text-ink hover:border-ink-muted transition-colors whitespace-nowrap"
+                className="min-h-[36px] sm:min-h-[34px] px-2.5 py-1 rounded-control border border-hairline bg-canvas text-[11px] text-ink-muted hover:text-ink hover:border-ink-muted transition-colors whitespace-nowrap"
               >
                 {preset.label}
               </button>
@@ -404,7 +558,7 @@ export default function LessonWorkspace({ lessonId }: LessonWorkspaceProps) {
 
       {/* Problem & Approach Ladder Tab */}
       {activeTab === "problem" && (
-        <main className="flex-1 overflow-y-auto p-6">
+        <main className="flex-1 overflow-y-auto p-4 sm:p-6">
           <div className="mx-auto max-w-4xl space-y-8">
             <section className="space-y-3 border-b border-hairline pb-6">
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -501,7 +655,7 @@ export default function LessonWorkspace({ lessonId }: LessonWorkspaceProps) {
 
       {/* Complexity Tab */}
       {activeTab === "analysis" && (
-        <main className="flex-1 overflow-y-auto p-6">
+        <main className="flex-1 overflow-y-auto p-4 sm:p-6">
           <div className="mx-auto max-w-4xl space-y-8">
             <section className="border-t border-state-final pt-4 space-y-2">
               <div className="font-mono text-xs text-state-final">Verified Output</div>
@@ -591,15 +745,15 @@ export default function LessonWorkspace({ lessonId }: LessonWorkspaceProps) {
             ))}
           </div>
 
-          <main className={`flex-1 min-h-0 grid grid-cols-1 ${desktopGridCols} overflow-hidden`}>
+          <main className={`flex-1 min-h-0 grid grid-cols-1 ${desktopGridCols} lg:overflow-hidden`}>
             {/* Left Code Panel with C++ / Java / Python tabs */}
             <aside
-              className={`border-r border-hairline bg-surface/60 flex-col min-h-0 overflow-hidden ${
+              className={`border-b lg:border-b-0 lg:border-r border-hairline bg-surface/60 flex-col min-h-0 lg:overflow-hidden ${
                 showCode ? "lg:flex" : "lg:hidden"
               } ${mobilePane === "code" ? "flex" : "hidden"}`}
               aria-label="Synchronized source code"
             >
-              <div className="px-3 py-2 border-b border-hairline flex items-center justify-between gap-2">
+              <div className="px-3 py-2 border-b border-hairline flex flex-wrap items-center justify-between gap-2">
                 <div className="inline-flex rounded-control bg-canvas border border-hairline p-0.5">
                   {LANG_OPTIONS.map((opt) => (
                     <button
@@ -609,7 +763,7 @@ export default function LessonWorkspace({ lessonId }: LessonWorkspaceProps) {
                         setLanguage(opt.id);
                         updateSettings({ defaultLanguage: opt.id });
                       }}
-                      className={`px-2.5 py-1 rounded-[6px] font-mono text-[11px] font-medium transition-colors whitespace-nowrap ${
+                      className={`min-h-[32px] px-2.5 py-1 rounded-[6px] font-mono text-[11px] font-medium transition-colors whitespace-nowrap ${
                         language === opt.id
                           ? "bg-raised text-accent"
                           : "text-ink-muted hover:text-ink"
@@ -619,14 +773,56 @@ export default function LessonWorkspace({ lessonId }: LessonWorkspaceProps) {
                     </button>
                   ))}
                 </div>
-                <span className="font-mono text-[11px] text-ink-muted tabular-nums">
-                  L{codeView.activeLine}
-                </span>
+                {hasSeparateTitleCode ? (
+                  <div
+                    role="group"
+                    aria-label="Choose code view"
+                    className="inline-flex rounded-control bg-canvas border border-hairline p-0.5"
+                  >
+                    {(
+                      [
+                        { id: "problem", label: "Title" },
+                        { id: "engine", label: "Canvas" },
+                      ] as const
+                    ).map((src) => (
+                      <button
+                        key={src.id}
+                        type="button"
+                        aria-pressed={activeCodeSource === src.id}
+                        onClick={() => setCodeSource(src.id)}
+                        className={`min-h-[30px] px-2 py-0.5 rounded-[6px] font-mono text-[10px] font-medium transition-colors whitespace-nowrap ${
+                          activeCodeSource === src.id
+                            ? "bg-raised text-accent"
+                            : "text-ink-muted hover:text-ink"
+                        }`}
+                      >
+                        {src.label}
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <span className="font-mono text-[11px] text-ink-muted tabular-nums">
+                    L{codeView.activeLine}
+                  </span>
+                )}
               </div>
+              {hasSeparateTitleCode && (
+                <div className="px-3 py-1.5 border-b border-hairline bg-canvas/60 font-mono text-[10px] leading-snug text-ink-muted flex items-center justify-between gap-2">
+                  <span className="truncate">
+                    {activeCodeSource === "problem"
+                      ? `Reference code · canvas runs ${resolved?.engineId}`
+                      : `Synced to ${resolved?.engineId} animation · L${codeView.activeLine}`}
+                  </span>
+                </div>
+              )}
               <div className="flex-1 overflow-auto p-3">
                 <CodeBlock
-                  lines={codeView.lines}
-                  activeLine={codeView.activeLine}
+                  lines={
+                    activeCodeSource === "problem" && resolved?.problemCode
+                      ? resolved.problemCode.lines[language]
+                      : codeView.lines
+                  }
+                  activeLine={activeCodeSource === "problem" ? null : codeView.activeLine}
                   language={language}
                 />
               </div>
@@ -634,13 +830,13 @@ export default function LessonWorkspace({ lessonId }: LessonWorkspaceProps) {
 
             {/* Center Dominant Visualization Stage */}
             <section
-              className={`flex-col min-h-0 overflow-y-auto bg-canvas ${
+              className={`flex-col min-h-0 lg:overflow-y-auto bg-canvas ${
                 mobilePane === "canvas" ? "flex" : "hidden lg:flex"
               }`}
               aria-label="Algorithm visualization canvas"
             >
-              <div className="flex-1 flex flex-col justify-center px-4 sm:px-8 py-6">
-                <div className="flex flex-wrap items-center justify-between gap-2 mb-5 font-mono text-xs tabular-nums">
+              <div className="flex-1 flex flex-col justify-center px-3 sm:px-8 py-4 sm:py-6">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-4 sm:mb-5 font-mono text-xs tabular-nums">
                   <div className="flex items-center gap-2">
                     <span className="text-accent font-semibold">{current.stage}</span>
                     <span className="text-ink-muted" aria-hidden="true">
@@ -653,8 +849,12 @@ export default function LessonWorkspace({ lessonId }: LessonWorkspaceProps) {
                   </div>
                 </div>
 
-                <div className="rounded-sheet border border-hairline bg-surface p-4 sm:p-6">
-                  <VisualRenderer state={current.state} />
+                <div className="rounded-sheet border border-hairline bg-surface p-3 sm:p-6 overflow-x-auto">
+                  <MotionConfig reducedMotion="user">
+                    <MotionTuningProvider speed={player.speed}>
+                      <VisualRenderer state={current.state} />
+                    </MotionTuningProvider>
+                  </MotionConfig>
                 </div>
 
                 {/* Live Caption synced directly with voice */}
@@ -664,10 +864,27 @@ export default function LessonWorkspace({ lessonId }: LessonWorkspaceProps) {
                   aria-atomic="true"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
-                    <span className="font-mono text-[11px] text-ink-muted">
-                      Caption ({narrationDetail})
+                    <span className="font-mono text-[11px] text-ink-muted inline-flex items-center gap-2">
+                      <span>Caption ({narrationDetail})</span>
                       {player.isSpeaking && (
-                        <span className="ml-2 text-accent font-semibold">Speaking</span>
+                        <span className="inline-flex items-center gap-1.5 text-accent font-semibold">
+                          <span className="inline-flex items-end gap-[2px] h-2.5" aria-hidden="true">
+                            {[0, 1, 2].map((bar) => (
+                              <motion.span
+                                key={bar}
+                                className="w-[2px] rounded-full bg-accent"
+                                animate={{ height: ["35%", "100%", "40%"] }}
+                                transition={{
+                                  duration: 0.65,
+                                  repeat: Infinity,
+                                  ease: "easeInOut",
+                                  delay: bar * 0.14,
+                                }}
+                              />
+                            ))}
+                          </span>
+                          <span>Speaking</span>
+                        </span>
                       )}
                     </span>
                     <div className="flex items-center gap-3">
@@ -687,14 +904,27 @@ export default function LessonWorkspace({ lessonId }: LessonWorkspaceProps) {
                       )}
                     </div>
                   </div>
-                  <p className="text-sm sm:text-[15px] text-ink leading-relaxed">{captionText}</p>
+                  <motion.p
+                    key={`${player.stepIndex}-${narrationDetail}`}
+                    initial={{ opacity: 0.55, y: 3 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.22, ease: SMOOTH_EASE }}
+                    className="text-sm sm:text-[15px] text-ink leading-relaxed"
+                  >
+                    {captionText}
+                  </motion.p>
+                  {player.voiceNotice && (
+                    <p className="mt-1.5 font-mono text-[11px] text-state-comparing">
+                      {player.voiceNotice}
+                    </p>
+                  )}
                 </div>
               </div>
             </section>
 
             {/* Right Explanation, Counters & Variables Panel */}
             <aside
-              className={`border-l border-hairline bg-surface/60 flex-col min-h-0 overflow-y-auto ${
+              className={`border-t lg:border-t-0 lg:border-l border-hairline bg-surface/60 flex-col min-h-0 lg:overflow-y-auto ${
                 showExplain ? "lg:flex" : "lg:hidden"
               } ${mobilePane === "explain" ? "flex" : "hidden"}`}
               aria-label="Explanation, counters, and variables"
@@ -771,14 +1001,31 @@ export default function LessonWorkspace({ lessonId }: LessonWorkspaceProps) {
         </>
       )}
 
-      {/* Playback Control Bar */}
-      <footer className="border-t border-hairline bg-surface px-4 py-3 shrink-0">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-1.5">
+      {/* Playback Control Bar (sticky bottom thumb zone on mobile) */}
+      <footer className="sticky bottom-0 z-20 lg:static border-t border-hairline bg-surface/95 backdrop-blur-sm px-3 sm:px-4 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] shrink-0">
+        {/* Full-width mobile seek row */}
+        <div className="flex sm:hidden items-center gap-2.5 mb-2">
+          <input
+            type="range"
+            min={0}
+            max={Math.max(0, totalSteps - 1)}
+            value={player.stepIndex}
+            onChange={(e) => player.goToStep(Number(e.target.value))}
+            aria-label="Seek timeline step"
+            style={{ "--cv-seek-pct": `${progressPct}%` } as React.CSSProperties}
+            className="cv-seek flex-1"
+          />
+          <span className="font-mono text-[11px] text-ink-muted shrink-0 tabular-nums">
+            {player.stepIndex + 1}/{totalSteps}
+          </span>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between sm:justify-start gap-2 sm:gap-3">
+          <div className="flex items-center gap-1 sm:gap-1.5">
             <button
               type="button"
               onClick={() => player.goToStep(0)}
-              className="min-h-[42px] min-w-[42px] flex items-center justify-center rounded-control border border-hairline bg-canvas text-ink hover:border-ink-muted transition-colors"
+              className="min-h-[42px] min-w-[40px] sm:min-w-[42px] flex items-center justify-center rounded-control border border-hairline bg-canvas text-ink hover:border-ink-muted transition-colors"
               aria-label="Reset (R)"
               title="Reset (R)"
             >
@@ -788,7 +1035,7 @@ export default function LessonWorkspace({ lessonId }: LessonWorkspaceProps) {
               type="button"
               onClick={() => player.goToStep(player.stepIndex - 1)}
               disabled={player.stepIndex === 0}
-              className="min-h-[42px] min-w-[42px] flex items-center justify-center rounded-control border border-hairline bg-canvas text-ink hover:border-ink-muted disabled:opacity-40 transition-colors"
+              className="min-h-[42px] min-w-[40px] sm:min-w-[42px] flex items-center justify-center rounded-control border border-hairline bg-canvas text-ink hover:border-ink-muted disabled:opacity-40 transition-colors"
               aria-label="Previous step (Left arrow)"
               title="Previous step (←)"
             >
@@ -800,7 +1047,7 @@ export default function LessonWorkspace({ lessonId }: LessonWorkspaceProps) {
                 if (activeTab !== "execute") setActiveTab("execute");
                 player.togglePlay();
               }}
-              className="min-h-[42px] inline-flex items-center gap-1.5 px-4 rounded-control bg-accent text-accent-ink text-xs font-semibold hover:opacity-90 transition-opacity whitespace-nowrap"
+              className="min-h-[42px] inline-flex items-center gap-1.5 px-3.5 sm:px-4 rounded-control bg-accent text-accent-ink text-xs font-semibold hover:opacity-90 transition-opacity whitespace-nowrap"
               aria-label={player.isPlaying ? "Pause (Space)" : "Play (Space)"}
               title="Play / Pause (Space)"
             >
@@ -815,7 +1062,7 @@ export default function LessonWorkspace({ lessonId }: LessonWorkspaceProps) {
               type="button"
               onClick={() => player.goToStep(player.stepIndex + 1)}
               disabled={player.stepIndex >= totalSteps - 1}
-              className="min-h-[42px] min-w-[42px] flex items-center justify-center rounded-control border border-hairline bg-canvas text-ink hover:border-ink-muted disabled:opacity-40 transition-colors"
+              className="min-h-[42px] min-w-[40px] sm:min-w-[42px] flex items-center justify-center rounded-control border border-hairline bg-canvas text-ink hover:border-ink-muted disabled:opacity-40 transition-colors"
               aria-label="Next step (Right arrow)"
               title="Next step (→)"
             >
@@ -823,7 +1070,7 @@ export default function LessonWorkspace({ lessonId }: LessonWorkspaceProps) {
             </button>
           </div>
 
-          <div className="flex-1 min-w-[140px] flex items-center gap-3">
+          <div className="hidden sm:flex flex-1 min-w-[140px] items-center gap-3">
             <input
               type="range"
               min={0}
@@ -831,6 +1078,7 @@ export default function LessonWorkspace({ lessonId }: LessonWorkspaceProps) {
               value={player.stepIndex}
               onChange={(e) => player.goToStep(Number(e.target.value))}
               aria-label="Seek timeline step"
+              style={{ "--cv-seek-pct": `${progressPct}%` } as React.CSSProperties}
               className="cv-seek flex-1"
             />
             <span className="font-mono text-xs text-ink-muted shrink-0 tabular-nums">
@@ -838,9 +1086,9 @@ export default function LessonWorkspace({ lessonId }: LessonWorkspaceProps) {
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
             {/* Speed 0.5x to 4x */}
-            <div className="inline-flex rounded-control border border-hairline bg-canvas p-0.5">
+            <div className="inline-flex rounded-control border border-hairline bg-canvas p-0.5 overflow-x-auto max-w-full">
               {SPEED_OPTIONS.map((opt) => (
                 <button
                   key={opt}
@@ -849,7 +1097,7 @@ export default function LessonWorkspace({ lessonId }: LessonWorkspaceProps) {
                     player.setSpeed(opt);
                     updateSettings({ defaultSpeed: opt });
                   }}
-                  className={`min-h-[32px] px-2 py-1 rounded-[6px] font-mono text-[11px] tabular-nums transition-colors ${
+                  className={`min-h-[34px] px-1.5 sm:px-2 py-1 rounded-[6px] font-mono text-[10px] sm:text-[11px] tabular-nums transition-colors whitespace-nowrap ${
                     player.speed === opt
                       ? "bg-raised text-accent font-semibold"
                       : "text-ink-muted hover:text-ink"
@@ -883,7 +1131,7 @@ export default function LessonWorkspace({ lessonId }: LessonWorkspaceProps) {
                 player.toggleMute();
                 updateSettings({ voiceEnabled: nextVoiceOn });
               }}
-              className={`min-h-[38px] inline-flex items-center gap-1.5 px-3 rounded-control border text-xs transition-colors whitespace-nowrap ${
+              className={`min-h-[40px] sm:min-h-[38px] inline-flex items-center gap-1.5 px-2.5 sm:px-3 rounded-control border text-xs transition-colors whitespace-nowrap ${
                 player.muted
                   ? "border-hairline bg-canvas text-ink-muted hover:text-ink"
                   : "border-accent bg-raised text-accent"

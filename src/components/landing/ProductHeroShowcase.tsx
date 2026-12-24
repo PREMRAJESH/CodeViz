@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
+import { MotionConfig } from "framer-motion";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -19,6 +20,7 @@ import { dijkstraLesson, dpGridLcsLesson, heapSortLesson } from "@/engine/labs/t
 import { resolveCodeView } from "@/engine/codeSnippets";
 import type { AnyLessonDefinition } from "@/engine/lessons";
 import VisualRenderer from "@/components/views/VisualRenderer";
+import { MotionTuningProvider } from "@/components/views/motionConfig";
 import CodeBlock from "@/components/workspace/CodeBlock";
 import { useTracePlayer } from "@/lib/useTracePlayer";
 import type { CodeLanguage, NarrationDetail, PlaybackSpeed } from "@/lib/store";
@@ -43,7 +45,6 @@ export default function ProductHeroShowcase() {
   const [activeId, setActiveId] = useState(DEMO_ENGINES[0].id);
   const [language, setLanguage] = useState<CodeLanguage>("cpp");
   const [detail, setDetail] = useState<NarrationDetail>("short");
-  const [captionIdx, setCaptionIdx] = useState(0);
 
   const selected = DEMO_ENGINES.find((e) => e.id === activeId) ?? DEMO_ENGINES[0];
   const lesson = selected.lesson;
@@ -53,23 +54,29 @@ export default function ProductHeroShowcase() {
     return res.ok ? res.trace : null;
   }, [lesson]);
 
-  const snapshots = trace?.snapshots ?? [];
+  const snapshots = useMemo(() => trace?.snapshots ?? [], [trace]);
   const total = snapshots.length;
-  const activeSnap = snapshots[Math.min(captionIdx, Math.max(0, total - 1))];
-  const captionText = activeSnap
-    ? detail === "short"
-      ? activeSnap.narration.short
-      : activeSnap.narration.detailed
-    : "";
+
+  const getCaptionText = useCallback(
+    (index: number) => {
+      const snap = snapshots[index];
+      if (!snap) return "";
+      return detail === "short" ? snap.narration.short : snap.narration.detailed;
+    },
+    [snapshots, detail]
+  );
 
   const player = useTracePlayer({
     totalSteps: total,
-    captionText,
+    getCaptionText,
+    captionKey: `${selected.id}:${detail}:${total}`,
     active: true,
     initialSpeed: 1,
     initialMuted: true,
-    onStepChange: setCaptionIdx,
   });
+
+  const captionText = getCaptionText(player.stepIndex);
+  const progressPct = total > 1 ? Math.round((player.stepIndex / (total - 1)) * 1000) / 10 : 100;
 
   const current = snapshots[player.stepIndex];
   const codeView = useMemo(() => {
@@ -79,7 +86,6 @@ export default function ProductHeroShowcase() {
 
   const handleSelectEngine = (id: string) => {
     setActiveId(id);
-    setCaptionIdx(0);
     player.resetTo(0);
   };
 
@@ -120,27 +126,33 @@ export default function ProductHeroShowcase() {
       </div>
 
       {/* Main split workbench: live canvas + synced multi-language code */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 min-h-[380px]">
+      <div className="grid grid-cols-1 lg:grid-cols-12 min-h-[340px] sm:min-h-[380px]">
         {/* Live Canvas */}
-        <div className="lg:col-span-7 p-4 sm:p-6 flex flex-col justify-between gap-4 border-b lg:border-b-0 lg:border-r border-hairline">
-          <div className="flex items-center justify-between gap-3 font-mono text-[11px] text-ink-muted tabular-nums">
-            <span>
+        <div className="lg:col-span-7 p-3.5 sm:p-6 flex flex-col justify-between gap-4 border-b lg:border-b-0 lg:border-r border-hairline min-w-0">
+          <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-ink-muted tabular-nums">
+            <span className="truncate">
               {lesson.sectionName} · {lesson.timeSummary} / {lesson.spaceSummary}
             </span>
-            <span>
+            <span className="shrink-0">
               Step {player.stepIndex + 1} / {Math.max(1, total)}
             </span>
           </div>
 
-          <div className="flex-1 flex items-center justify-center rounded-control border border-hairline bg-canvas p-4 min-h-[240px] overflow-x-auto">
-            {current && <VisualRenderer state={current.state} surface="dark" compact />}
+          <div className="flex-1 flex items-center justify-center rounded-control border border-hairline bg-canvas p-2.5 sm:p-4 min-h-[190px] sm:min-h-[240px] overflow-x-auto">
+            {current && (
+              <MotionConfig reducedMotion="user">
+                <MotionTuningProvider speed={player.speed}>
+                  <VisualRenderer state={current.state} surface="dark" compact />
+                </MotionTuningProvider>
+              </MotionConfig>
+            )}
           </div>
 
           {/* Caption + live counters */}
           <div className="space-y-2.5">
-            <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex flex-wrap items-start justify-between gap-2.5">
               <p
-                className="text-sm text-ink leading-relaxed flex-1 min-w-[200px]"
+                className="text-xs sm:text-sm text-ink leading-relaxed flex-1 min-w-0"
                 aria-live="polite"
               >
                 {captionText}
@@ -151,7 +163,7 @@ export default function ProductHeroShowcase() {
                     key={m}
                     type="button"
                     onClick={() => setDetail(m)}
-                    className={`px-2 py-1 rounded-[5px] font-mono text-[10px] transition-colors ${
+                    className={`min-h-[30px] px-2 py-1 rounded-[5px] font-mono text-[10px] transition-colors ${
                       detail === m ? "bg-raised text-accent font-semibold" : "text-ink-muted"
                     }`}
                   >
@@ -206,46 +218,65 @@ export default function ProductHeroShowcase() {
       </div>
 
       {/* Transport bar */}
-      <div className="px-4 sm:px-5 py-3 border-t border-hairline bg-canvas space-y-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => player.resetTo(0)}
-            className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-control border border-hairline text-ink-muted hover:text-ink hover:border-ink-muted transition-colors"
-            aria-label="Restart preview"
-          >
-            <RotateCcw className="w-4 h-4" aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            onClick={() => player.goToStep(player.stepIndex - 1)}
-            disabled={player.stepIndex === 0}
-            className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-control border border-hairline text-ink hover:border-ink-muted disabled:opacity-40 transition-colors"
-            aria-label="Previous step"
-          >
-            <SkipBack className="w-4 h-4" aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            onClick={player.togglePlay}
-            className="inline-flex items-center gap-1.5 min-h-[38px] px-4 rounded-control bg-accent text-accent-ink text-xs font-semibold hover:opacity-90 transition-opacity whitespace-nowrap"
-          >
-            {player.isPlaying ? (
-              <Pause className="w-4 h-4" aria-hidden="true" />
-            ) : (
-              <Play className="w-4 h-4" aria-hidden="true" />
-            )}
-            <span>{player.isPlaying ? "Pause" : "Play"}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => player.goToStep(player.stepIndex + 1)}
-            disabled={player.stepIndex >= total - 1}
-            className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-control border border-hairline text-ink hover:border-ink-muted disabled:opacity-40 transition-colors"
-            aria-label="Next step"
-          >
-            <SkipForward className="w-4 h-4" aria-hidden="true" />
-          </button>
+      <div className="px-3.5 sm:px-5 py-3 border-t border-hairline bg-canvas space-y-2.5">
+        {/* Mobile-first full-width seek slider placed first on small screens */}
+        <div className="flex items-center gap-2 sm:hidden">
+          <input
+            type="range"
+            min={0}
+            max={Math.max(0, total - 1)}
+            value={player.stepIndex}
+            onChange={(e) => player.goToStep(Number(e.target.value))}
+            aria-label="Seek preview step"
+            style={{ "--cv-seek-pct": `${progressPct}%` } as React.CSSProperties}
+            className="cv-seek flex-1"
+          />
+          <span className="font-mono text-[11px] text-ink-muted tabular-nums shrink-0">
+            {player.stepIndex + 1}/{Math.max(1, total)}
+          </span>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between sm:justify-start gap-2">
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => player.resetTo(0)}
+              className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-control border border-hairline text-ink-muted hover:text-ink hover:border-ink-muted transition-colors"
+              aria-label="Restart preview"
+            >
+              <RotateCcw className="w-4 h-4" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={() => player.goToStep(player.stepIndex - 1)}
+              disabled={player.stepIndex === 0}
+              className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-control border border-hairline text-ink hover:border-ink-muted disabled:opacity-40 transition-colors"
+              aria-label="Previous step"
+            >
+              <SkipBack className="w-4 h-4" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={player.togglePlay}
+              className="inline-flex items-center gap-1.5 min-h-[40px] px-4 rounded-control bg-accent text-accent-ink text-xs font-semibold hover:opacity-90 transition-opacity whitespace-nowrap"
+            >
+              {player.isPlaying ? (
+                <Pause className="w-4 h-4" aria-hidden="true" />
+              ) : (
+                <Play className="w-4 h-4" aria-hidden="true" />
+              )}
+              <span>{player.isPlaying ? "Pause" : "Play"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => player.goToStep(player.stepIndex + 1)}
+              disabled={player.stepIndex >= total - 1}
+              className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-control border border-hairline text-ink hover:border-ink-muted disabled:opacity-40 transition-colors"
+              aria-label="Next step"
+            >
+              <SkipForward className="w-4 h-4" aria-hidden="true" />
+            </button>
+          </div>
 
           <input
             type="range"
@@ -254,41 +285,44 @@ export default function ProductHeroShowcase() {
             value={player.stepIndex}
             onChange={(e) => player.goToStep(Number(e.target.value))}
             aria-label="Seek preview step"
-            className="cv-seek flex-1 min-w-[90px] mx-1"
+            style={{ "--cv-seek-pct": `${progressPct}%` } as React.CSSProperties}
+            className="hidden sm:block cv-seek flex-1 min-w-[90px] mx-1"
           />
 
-          <div className="inline-flex rounded-control border border-hairline bg-surface p-0.5">
-            {HERO_SPEEDS.map((s) => (
-              <button
-                key={s}
-                type="button"
-                onClick={() => player.setSpeed(s)}
-                className={`px-2 py-1 rounded-[5px] font-mono text-[10px] tabular-nums transition-colors ${
-                  player.speed === s ? "bg-raised text-accent font-semibold" : "text-ink-muted"
-                }`}
-              >
-                {s}x
-              </button>
-            ))}
-          </div>
+          <div className="flex items-center gap-1.5">
+            <div className="inline-flex rounded-control border border-hairline bg-surface p-0.5">
+              {HERO_SPEEDS.map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => player.setSpeed(s)}
+                  className={`min-h-[32px] px-2 py-1 rounded-[5px] font-mono text-[10px] tabular-nums transition-colors ${
+                    player.speed === s ? "bg-raised text-accent font-semibold" : "text-ink-muted"
+                  }`}
+                >
+                  {s}x
+                </button>
+              ))}
+            </div>
 
-          <button
-            type="button"
-            onClick={player.toggleMute}
-            className={`min-h-[38px] inline-flex items-center gap-1.5 px-3 rounded-control border text-xs transition-colors whitespace-nowrap ${
-              player.muted
-                ? "border-hairline text-ink-muted hover:text-ink"
-                : "border-accent text-accent bg-raised"
-            }`}
-            aria-label={player.muted ? "Enable voice narration" : "Mute voice narration"}
-          >
-            {player.muted ? (
-              <VolumeX className="w-4 h-4" aria-hidden="true" />
-            ) : (
-              <Volume2 className="w-4 h-4" aria-hidden="true" />
-            )}
-            <span className="hidden sm:inline">{player.muted ? "Voice" : "Voice On"}</span>
-          </button>
+            <button
+              type="button"
+              onClick={player.toggleMute}
+              className={`min-h-[40px] inline-flex items-center gap-1.5 px-3 rounded-control border text-xs transition-colors whitespace-nowrap ${
+                player.muted
+                  ? "border-hairline text-ink-muted hover:text-ink"
+                  : "border-accent text-accent bg-raised"
+              }`}
+              aria-label={player.muted ? "Enable voice narration" : "Mute voice narration"}
+            >
+              {player.muted ? (
+                <VolumeX className="w-4 h-4" aria-hidden="true" />
+              ) : (
+                <Volume2 className="w-4 h-4" aria-hidden="true" />
+              )}
+              <span className="hidden sm:inline">{player.muted ? "Voice" : "Voice On"}</span>
+            </button>
+          </div>
         </div>
 
         {player.voiceNotice && (

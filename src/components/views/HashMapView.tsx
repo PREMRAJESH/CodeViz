@@ -3,10 +3,10 @@
 import { motion } from "framer-motion";
 import type { HashMapState } from "@/engine/types";
 import { StateLegend } from "@/components/ui/StateLegend";
-
-const SPRING = { type: "spring", stiffness: 320, damping: 26 } as const;
+import { useMotionTuning } from "./motionConfig";
 
 export default function HashMapView({ state }: { state: HashMapState }) {
+  const { spring } = useMotionTuning();
   const { items, activeIndex, foundPair, target, entries, lookupKey, lookupHit } = state;
 
   return (
@@ -26,17 +26,16 @@ export default function HashMapView({ state }: { state: HashMapState }) {
 
       <div>
         <div className="font-mono text-[11px] text-ink-muted text-center mb-2">Input Array</div>
-        <div className="flex flex-wrap justify-center gap-2">
+        <div className="flex flex-wrap justify-center gap-1.5 sm:gap-2">
           {items.map((item, idx) => {
             const isFound = foundPair?.includes(idx) ?? false;
             const isActive = activeIndex === idx && !isFound;
             return (
               <motion.div
                 key={item.id}
-                layout
                 animate={{ y: isFound ? -6 : isActive ? -4 : 0, scale: isFound ? 1.06 : 1 }}
-                transition={SPRING}
-                className="min-w-[52px] px-2.5 py-2 rounded-control border text-center font-mono tabular-nums transition-colors duration-200"
+                transition={spring}
+                className="min-w-[44px] sm:min-w-[52px] px-2 sm:px-2.5 py-1.5 sm:py-2 rounded-control border text-center font-mono tabular-nums transition-[background-color,border-color,color,box-shadow] duration-200"
                 style={
                   isFound
                     ? {
@@ -89,11 +88,10 @@ export default function HashMapView({ state }: { state: HashMapState }) {
               return (
                 <motion.div
                   key={entry.id}
-                  layout
                   initial={{ opacity: 0, scale: 0.85, y: 6 }}
                   animate={{ opacity: 1, scale: entry.state === "hit" ? 1.04 : 1, y: 0 }}
-                  transition={SPRING}
-                  className="flex items-center justify-between px-3 py-2 rounded-control border bg-surface font-mono text-xs tabular-nums"
+                  transition={spring}
+                  className="flex items-center justify-between px-3 py-2 rounded-control border bg-surface font-mono text-xs tabular-nums transition-[border-color,box-shadow] duration-200"
                   style={{ borderColor: border }}
                 >
                   <span className="text-ink font-semibold">{entry.key}</span>

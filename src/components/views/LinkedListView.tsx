@@ -3,15 +3,14 @@
 import { motion } from "framer-motion";
 import type { LinkedListState } from "@/engine/types";
 import { StateLegend } from "@/components/ui/StateLegend";
+import { SMOOTH_EASE, useMotionTuning } from "./motionConfig";
 
 interface LinkedListViewProps {
   state: LinkedListState;
 }
 
-const SPRING = { type: "spring", stiffness: 320, damping: 28 } as const;
-const EASE = [0.16, 1, 0.3, 1] as const;
-
 export default function LinkedListView({ state }: LinkedListViewProps) {
+  const { spring, duration } = useMotionTuning();
   const { nodes, headId, prevId, currId, nextId, rewiredEdge, reversedIds } = state;
 
   if (nodes.length === 0) {
@@ -44,7 +43,7 @@ export default function LinkedListView({ state }: LinkedListViewProps) {
 
   return (
     <div className="w-full space-y-5">
-      <div className="flex flex-wrap items-center justify-center gap-6 font-mono text-xs tabular-nums text-ink-muted">
+      <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-6 font-mono text-xs tabular-nums text-ink-muted">
         <span>
           head{" "}
           <strong className="text-ink">
@@ -74,7 +73,7 @@ export default function LinkedListView({ state }: LinkedListViewProps) {
       <div className="w-full overflow-x-auto pb-2">
         <svg
           viewBox={`0 0 ${svgWidth} ${svgHeight}`}
-          className="mx-auto block w-full max-w-4xl h-auto min-w-[360px]"
+          className="mx-auto block w-full max-w-4xl h-auto min-w-[300px]"
           role="img"
           aria-label="Linked list nodes and next pointers"
         >
@@ -143,7 +142,7 @@ export default function LinkedListView({ state }: LinkedListViewProps) {
                     markerEnd={marker}
                     initial={{ opacity: 0.25 }}
                     animate={{ opacity: 1 }}
-                    transition={{ duration: 0.28, ease: EASE }}
+                    transition={{ duration, ease: SMOOTH_EASE }}
                   />
                   <text
                     x={fromX}
@@ -173,9 +172,11 @@ export default function LinkedListView({ state }: LinkedListViewProps) {
                 strokeWidth={isRewired ? 2.75 : 2}
                 fill="none"
                 markerEnd={marker}
-                initial={{ opacity: 0, strokeDasharray: "60 60", strokeDashoffset: 60 }}
-                animate={{ opacity: 1, strokeDashoffset: 0 }}
-                transition={{ duration: 0.34, ease: EASE }}
+                pathLength={1}
+                strokeDasharray={1}
+                initial={{ strokeDashoffset: 0.85, opacity: 0.2 }}
+                animate={{ strokeDashoffset: 0, opacity: 1 }}
+                transition={{ duration: Math.max(0.2, duration * 1.15), ease: SMOOTH_EASE }}
               />
             );
           })}
@@ -190,7 +191,7 @@ export default function LinkedListView({ state }: LinkedListViewProps) {
                 key={ptr.key}
                 initial={false}
                 animate={{ x: targetX, y: targetY, opacity: 1 }}
-                transition={SPRING}
+                transition={spring}
               >
                 <rect x={-21} y={-10} width={42} height={15} rx={4} fill={ptr.color} />
                 <text
@@ -224,7 +225,7 @@ export default function LinkedListView({ state }: LinkedListViewProps) {
               <motion.g
                 key={node.id}
                 animate={{ y: isCurr ? -4 : 0 }}
-                transition={SPRING}
+                transition={spring}
               >
                 <rect
                   x={cx - nodeWidth / 2}

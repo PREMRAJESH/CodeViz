@@ -17,5 +17,5 @@ export default async function LessonPage({
   if (!resolved) {
     notFound();
   }
-  return <LessonWorkspace lessonId={resolved.lesson.id} />;
+  return <LessonWorkspace key={resolved.lesson.id} lessonId={resolved.lesson.id} />;
 }

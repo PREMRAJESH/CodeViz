@@ -1,5 +1,6 @@
 import { LESSONS, LESSON_MAP, type AnyLessonDefinition } from "./lessons.ts";
-import { getEnhancementById, type LessonEnhancement } from "./codeSnippets.ts";
+import { getEnhancementById, type LessonEnhancement, type MultiLangCode } from "./codeSnippets.ts";
+import { EXACT_ENGINE_SYNC_IDS, getProblemSpecificCode } from "./problemCode/index.ts";
 import { STRIVER_SHEET, type SheetProblem } from "./striverSheet.ts";
 import {
   kadaneLesson,
@@ -30,6 +31,25 @@ import {
   graphDfsTopoLesson,
   heapSortLesson,
 } from "./labs/treeGraphDpLabs.ts";
+import {
+  asteroidCollisionLesson,
+  frogJumpLesson,
+  houseRobberLesson,
+  nQueensLesson,
+  rainWaterLesson,
+  rottingOrangesLesson,
+  stockChartLesson,
+} from "./labs/storyLabs.ts";
+
+export const STORY_LAB_IDS = new Set([
+  "frog-jump",
+  "house-robber",
+  "trapping-rain-water",
+  "rotting-oranges",
+  "stock-buy-sell",
+  "n-queens",
+  "asteroid-collision",
+]);
 
 export const LAB_ENGINES: AnyLessonDefinition[] = [
   kadaneLesson,
@@ -53,6 +73,13 @@ export const LAB_ENGINES: AnyLessonDefinition[] = [
   dijkstraLesson,
   dpGridLcsLesson,
   dpCoinChangeLesson,
+  frogJumpLesson,
+  houseRobberLesson,
+  rainWaterLesson,
+  rottingOrangesLesson,
+  stockChartLesson,
+  nQueensLesson,
+  asteroidCollisionLesson,
 ];
 
 export const ALL_ENGINES: AnyLessonDefinition[] = [...LESSONS, ...LAB_ENGINES];
@@ -99,9 +126,10 @@ export function resolveEngineIdForProblem(p: SheetProblem): string {
   }
 
   if (p.step === 3) {
-    if (text.includes("matrix") || text.includes("rotate") || text.includes("spiral") || text.includes("zeroes") || text.includes("pascal")) return "matrix-spiral";
-    if (text.includes("kadane") || text.includes("maximum subarray") || text.includes("stock") || text.includes("maximum product")) return "kadane-max-subarray";
-    if (text.includes("two sum") || text.includes("3sum") || text.includes("4sum")) return "two-sum";
+    if (text.includes("matrix") || text.includes("spiral") || text.includes("zeroes") || text.includes("pascal")) return "matrix-spiral";
+    if (text.includes("stock")) return "stock-buy-sell";
+    if (text.includes("kadane") || text.includes("maximum subarray") || text.includes("maximum product")) return "kadane-max-subarray";
+    if (text.includes("two sum") || text.includes("3-sum") || text.includes("3sum") || text.includes("4-sum") || text.includes("4sum")) return "two-sum-hashing";
     if (text.includes("hash") || text.includes("majority") || text.includes("longest consecutive") || text.includes("xor") || text.includes("count subarrays") || text.includes("repeating and missing")) {
       return "prefix-frequency-hash";
     }
@@ -131,7 +159,8 @@ export function resolveEngineIdForProblem(p: SheetProblem): string {
   }
 
   if (p.step === 7) {
-    if (text.includes("sudoku") || text.includes("n-queen") || text.includes("word search") || text.includes("rat in a maze")) return "grid-bfs-islands";
+    if (text.includes("n-queen")) return "n-queens";
+    if (text.includes("sudoku") || text.includes("word search") || text.includes("rat in a maze")) return "grid-bfs-islands";
     if (text.includes("parenthes")) return "valid-parentheses";
     return "recursion-subsets";
   }
@@ -144,6 +173,8 @@ export function resolveEngineIdForProblem(p: SheetProblem): string {
   }
 
   if (p.step === 9) {
+    if (text.includes("rain") && text.includes("water")) return "trapping-rain-water";
+    if (text.includes("asteroid")) return "asteroid-collision";
     if (text.includes("queue") || text.includes("lru") || text.includes("lfu") || text.includes("sliding window max") || text.includes("celebrity")) return "queue-fifo";
     if (text.includes("balanced") || text.includes("parenthes") || text.includes("postfix") || text.includes("prefix") || text.includes("infix")) return "valid-parentheses";
     return "monotonic-stack";
@@ -161,7 +192,9 @@ export function resolveEngineIdForProblem(p: SheetProblem): string {
 
   if (p.step === 12) {
     if (text.includes("parenthes")) return "valid-parentheses";
-    if (text.includes("coin") || text.includes("candy") || text.includes("lemonade") || text.includes("jump")) return "dp-coin-change";
+    if (text.includes("lru") || text.includes("page replacement")) return "queue-fifo";
+    if (text.includes("jump")) return "frog-jump";
+    if (text.includes("coin") || text.includes("candy") || text.includes("lemonade")) return "dp-coin-change";
     if (text.includes("meeting") || text.includes("interval") || text.includes("platform") || text.includes("job") || text.includes("cookie")) return "quick-sort";
     return "kadane-max-subarray";
   }
@@ -175,7 +208,9 @@ export function resolveEngineIdForProblem(p: SheetProblem): string {
   }
 
   if (p.step === 15) {
-    if (text.includes("island") || text.includes("rotten") || text.includes("flood") || text.includes("enclave") || text.includes("surrounded") || text.includes("0/1 matrix") || text.includes("binary maze") || text.includes("grid")) {
+    if (text.includes("rotten") || text.includes("rotting") || text.includes("orange")) return "rotting-oranges";
+    if (text.includes("network connected")) return "graph-dfs-topo";
+    if (text.includes("island") || text.includes("flood") || text.includes("enclave") || text.includes("surrounded") || text.includes("0/1 matrix") || text.includes("01 matrix") || text.includes("binary maze") || text.includes("grid")) {
       return "grid-bfs-islands";
     }
     if (text.includes("dijkstra") || text.includes("bellman") || text.includes("floyd") || text.includes("mst") || text.includes("prim") || text.includes("kruskal") || text.includes("weight") || text.includes("minimum effort") || text.includes("cheapest") || text.includes("network delay") || text.includes("distance") || text.includes("dsu") || text.includes("disjoint") || text.includes("union") || text.includes("city")) {
@@ -189,6 +224,9 @@ export function resolveEngineIdForProblem(p: SheetProblem): string {
 
   if (p.step === 16) {
     if (text.includes("climbing")) return "dp-climbing-stairs";
+    if (text.includes("frog")) return "frog-jump";
+    if (text.includes("robber")) return "house-robber";
+    if (text.includes("stock")) return "stock-buy-sell";
     if (text.includes("grid") || text.includes("path") || text.includes("triangle") || text.includes("lcs") || text.includes("common") || text.includes("palindrom") || text.includes("edit distance") || text.includes("wildcard") || text.includes("distinct subsequences") || text.includes("supersequence") || text.includes("matrix chain") || text.includes("balloon") || text.includes("cut the stick") || text.includes("square") || text.includes("chocolate") || text.includes("ninja")) {
       return "dp-grid-lcs";
     }
@@ -242,6 +280,8 @@ export interface ResolvedLesson {
   lesson: AnyLessonDefinition;
   engineId: string;
   isBespoke: boolean;
+  hasExactEngineSync: boolean;
+  problemCode?: MultiLangCode;
   sheetProblem: SheetProblem | null;
   enhancement: LessonEnhancement | undefined;
 }
@@ -259,6 +299,8 @@ export function resolveLessonById(id: string): ResolvedLesson | undefined {
       lesson: directEngine,
       engineId: directEngine.id,
       isBespoke,
+      hasExactEngineSync: true,
+      problemCode: undefined,
       sheetProblem: SHEET_MAP.get(id) ?? null,
       enhancement: getEnhancementById(directEngine.id),
     };
@@ -271,6 +313,8 @@ export function resolveLessonById(id: string): ResolvedLesson | undefined {
   const engineId = resolveEngineIdForProblem(problem);
   const base = ENGINE_MAP.get(engineId)!;
   const enhancement = getEnhancementById(engineId);
+  const hasExactEngineSync = EXACT_ENGINE_SYNC_IDS.has(problem.id);
+  const problemCode = hasExactEngineSync ? undefined : getProblemSpecificCode(problem.id);
 
   const wrapped: AnyLessonDefinition = {
     ...base,
@@ -293,6 +337,8 @@ export function resolveLessonById(id: string): ResolvedLesson | undefined {
     lesson: wrapped,
     engineId,
     isBespoke: false,
+    hasExactEngineSync,
+    problemCode,
     sheetProblem: problem,
     enhancement: enhancement
       ? { ...enhancement, sourceUrl: problem.sourceUrl }

@@ -93,12 +93,12 @@ export default function ViewGalleryShowcase() {
           key={card.id}
           href={`/lesson/${card.id}`}
           data-reveal-item
-          className={`group ${card.span} rounded-sheet border border-hairline bg-surface p-5 sm:p-6 flex flex-col justify-between gap-5 transition-colors hover:border-ink-muted`}
+          className={`group ${card.span} rounded-sheet border border-hairline bg-surface p-4 sm:p-6 flex flex-col justify-between gap-4 sm:gap-5 transition-colors hover:border-ink-muted min-w-0`}
         >
-          <div className="flex items-start justify-between gap-4">
-            <div className="space-y-1">
+          <div className="flex items-start justify-between gap-3">
+            <div className="space-y-1 min-w-0">
               <div className="font-mono text-[11px] text-ink-muted">{card.kicker}</div>
-              <h3 className="text-lg font-semibold text-ink group-hover:text-accent transition-colors">
+              <h3 className="text-base sm:text-lg font-semibold text-ink group-hover:text-accent transition-colors">
                 {card.title}
               </h3>
             </div>
@@ -108,7 +108,7 @@ export default function ViewGalleryShowcase() {
             />
           </div>
 
-          <div className="flex-1 rounded-control border border-hairline bg-canvas p-4 flex items-center justify-center overflow-x-auto min-h-[200px]">
+          <div className="flex-1 rounded-control border border-hairline bg-canvas p-2.5 sm:p-4 flex items-center justify-center overflow-x-auto min-h-[175px] sm:min-h-[200px]">
             {card.state && <VisualRenderer state={card.state} surface="dark" compact />}
           </div>
         </Link>

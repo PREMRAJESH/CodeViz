@@ -2,14 +2,14 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import type { CallStackFrame } from "@/engine/types";
+import { useMotionTuning } from "./motionConfig";
 
 interface CallStackViewProps {
   frames: CallStackFrame[];
 }
 
-const SPRING = { type: "spring", stiffness: 340, damping: 28 } as const;
-
 export default function CallStackView({ frames }: CallStackViewProps) {
+  const { snappy } = useMotionTuning();
   const reversed = [...frames].reverse();
 
   return (
@@ -33,11 +33,11 @@ export default function CallStackView({ frames }: CallStackViewProps) {
               return (
                 <motion.div
                   key={frame.id}
-                  layout
+                  layout="position"
                   initial={{ opacity: 0, y: -10 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -10 }}
-                  transition={SPRING}
+                  transition={snappy}
                   className={`flex items-center justify-between px-2.5 py-1.5 rounded-control border font-mono text-xs ${
                     isTop
                       ? "bg-raised border-state-comparing text-ink"

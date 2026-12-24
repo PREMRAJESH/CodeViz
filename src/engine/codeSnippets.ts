@@ -607,7 +607,7 @@ export const LESSON_ENHANCEMENTS: Record<string, LessonEnhancement> = {
       },
       lineMap: {
         python: {
-          5: 4, 6: 4, 7: 5, 8: 5, 9: 6, 10: 7, 11: 8, 12: 9, 13: 10, 14: 11, 15: 11,
+          5: 4, 6: 4, 7: 5, 8: 5, 9: 6, 10: 7, 11: 8, 12: 9, 13: 10, 14: 11, 15: 11, 16: 11,
         },
       },
     },

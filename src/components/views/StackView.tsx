@@ -3,10 +3,10 @@
 import { AnimatePresence, motion } from "framer-motion";
 import type { StackState } from "@/engine/types";
 import { StateLegend } from "@/components/ui/StateLegend";
-
-const SPRING = { type: "spring", stiffness: 340, damping: 28 } as const;
+import { useMotionTuning } from "./motionConfig";
 
 export default function StackView({ state }: { state: StackState }) {
+  const { snappy } = useMotionTuning();
   const { inputTokens, activeTokenIndex, matchedIndices, mismatchIndex, stack, statusLabel } = state;
   const topFirst = [...stack].reverse();
 
@@ -28,7 +28,7 @@ export default function StackView({ state }: { state: StackState }) {
           </span>
         </div>
 
-        <div className="flex flex-wrap justify-center gap-2">
+        <div className="flex flex-wrap justify-center gap-1.5 sm:gap-2">
           {inputTokens.length === 0 ? (
             <span className="font-mono text-xs text-ink-muted px-4 py-2 border border-dashed border-hairline rounded-control">
               Empty string &quot;&quot;
@@ -66,10 +66,9 @@ export default function StackView({ state }: { state: StackState }) {
               return (
                 <motion.div
                   key={`tok-${idx}`}
-                  layout
                   animate={{ y: isActive || isMismatch ? -6 : 0, scale: isActive ? 1.08 : 1 }}
-                  transition={SPRING}
-                  className="w-11 h-12 rounded-control border flex flex-col items-center justify-center font-mono tabular-nums"
+                  transition={snappy}
+                  className="w-9 h-11 sm:w-11 sm:h-12 rounded-control border flex flex-col items-center justify-center font-mono tabular-nums transition-colors duration-200"
                   style={style}
                 >
                   <span className="text-base font-semibold leading-none">{tok}</span>
@@ -97,11 +96,11 @@ export default function StackView({ state }: { state: StackState }) {
                 return (
                   <motion.div
                     key={item.id}
-                    layout
+                    layout="position"
                     initial={{ opacity: 0, y: -18, scale: 0.94 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: -18, scale: 0.9 }}
-                    transition={SPRING}
+                    transition={snappy}
                     className={`px-4 py-2 rounded-control border font-mono text-sm font-semibold flex items-center justify-between ${
                       isTop
                         ? "bg-raised border-state-visited text-ink"

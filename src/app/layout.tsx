@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
@@ -22,6 +22,12 @@ export const metadata: Metadata = {
   title: "CodeViz — Narrated Algorithm & Data Structure Lessons",
   description:
     "Deterministic, step-by-step DSA lessons synchronized with immutable snapshots, smooth element motion, highlighted code, counters, and voice narration across Striver's A2Z sheet.",
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
 };
 
 const THEME_INIT_SCRIPT = `(function(){try{var raw=localStorage.getItem('codeviz:state:v1');var dark=true;if(raw){var p=JSON.parse(raw);if(p&&p.settings&&p.settings.theme==='light'){dark=false;}}document.documentElement.classList.toggle('dark',dark);}catch(e){document.documentElement.classList.add('dark');}})();`;

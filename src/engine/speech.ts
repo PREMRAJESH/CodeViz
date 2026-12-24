@@ -6,9 +6,32 @@ export interface SpeechOptions {
   onError?: (reason: string) => void;
 }
 
-// Keep a module-level reference so Chromium's garbage collector cannot drop active utterances.
+// Monotonic token guarantees stale callbacks/timers from prior utterances can never interfere.
+let activeRunId = 0;
 let activeUtterance: SpeechSynthesisUtterance | null = null;
 let startTimer: ReturnType<typeof setTimeout> | null = null;
+let chunkGapTimer: ReturnType<typeof setTimeout> | null = null;
+let keepAliveTimer: ReturnType<typeof setInterval> | null = null;
+let watchdogTimer: ReturnType<typeof setTimeout> | null = null;
+
+function clearTimers(): void {
+  if (startTimer) {
+    clearTimeout(startTimer);
+    startTimer = null;
+  }
+  if (chunkGapTimer) {
+    clearTimeout(chunkGapTimer);
+    chunkGapTimer = null;
+  }
+  if (keepAliveTimer) {
+    clearInterval(keepAliveTimer);
+    keepAliveTimer = null;
+  }
+  if (watchdogTimer) {
+    clearTimeout(watchdogTimer);
+    watchdogTimer = null;
+  }
+}
 
 /**
  * Checks whether browser SpeechSynthesis is available.
@@ -19,6 +42,73 @@ export function isSpeechSupported(): boolean {
     "speechSynthesis" in window &&
     typeof SpeechSynthesisUtterance !== "undefined"
   );
+}
+
+/**
+ * Cleans symbols that sound awkward when read verbatim and splits long captions into
+ * natural sentence/clause chunks so Chromium's ~15s utterance bug never cuts off speech.
+ */
+export function splitSpeechChunks(rawText: string, maxLen = 140): string[] {
+  const normalized = rawText
+    .replace(/\s*→\s*/g, " to ")
+    .replace(/\s*⇄\s*/g, " swaps with ")
+    .replace(/\s*·\s*/g, ". ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  if (!normalized) return [];
+  if (normalized.length <= maxLen) return [normalized];
+
+  // Split on sentence boundaries first.
+  const sentences = normalized.match(/[^.!?;]+(?:[.!?;]+|$)/g) ?? [normalized];
+  const chunks: string[] = [];
+
+  for (const rawSentence of sentences) {
+    const sentence = rawSentence.trim();
+    if (!sentence) continue;
+    if (sentence.length <= maxLen) {
+      chunks.push(sentence);
+      continue;
+    }
+
+    // Sub-split overly long sentences on commas / em-dashes / colons.
+    const clauses = sentence.split(/(?<=[,—:])\s+/);
+    let current = "";
+    for (const clause of clauses) {
+      const part = clause.trim();
+      if (!part) continue;
+      if (!current) {
+        current = part;
+      } else if (current.length + 1 + part.length <= maxLen) {
+        current = `${current} ${part}`;
+      } else {
+        chunks.push(current);
+        current = part;
+      }
+    }
+    if (current) {
+      if (current.length <= maxLen) {
+        chunks.push(current);
+      } else {
+        // Last-resort word wrap for very long unbroken clauses.
+        const words = current.split(" ");
+        let line = "";
+        for (const word of words) {
+          if (!line) {
+            line = word;
+          } else if (line.length + 1 + word.length <= maxLen) {
+            line = `${line} ${word}`;
+          } else {
+            chunks.push(line);
+            line = word;
+          }
+        }
+        if (line) chunks.push(line);
+      }
+    }
+  }
+
+  return chunks.length > 0 ? chunks : [normalized];
 }
 
 /**
@@ -83,7 +173,6 @@ export function subscribeVoicesChanged(cb: (voices: SpeechSynthesisVoice[]) => v
     // Ignore listener errors in restricted iframes.
   }
 
-  // Poll up to ~3s in case voices load asynchronously without firing voiceschanged.
   let attempts = 0;
   const poll = setInterval(() => {
     attempts++;
@@ -105,28 +194,26 @@ export function subscribeVoicesChanged(cb: (voices: SpeechSynthesisVoice[]) => v
 }
 
 /**
- * Stops any ongoing narration immediately.
+ * Stops any ongoing narration immediately and invalidates pending chunks/callbacks.
  */
 export function cancelSpeech(): void {
-  if (startTimer) {
-    clearTimeout(startTimer);
-    startTimer = null;
-  }
-  if (activeUtterance) {
-    activeUtterance = null;
-  }
+  activeRunId += 1;
+  clearTimers();
+  activeUtterance = null;
   if (!isSpeechSupported()) return;
   try {
-    window.speechSynthesis.cancel();
+    if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+      window.speechSynthesis.cancel();
+    }
   } catch {
     // Ignore browser speech errors silently when unavailable or restricted.
   }
 }
 
 /**
- * Speaks the exact caption text shown on screen and invokes onEnd when finished.
- * Handles Chromium cancel-then-speak drops, stuck `paused` state, GC drops,
- * and silent `onend` omissions with a watchdog timer.
+ * Speaks the exact caption text shown on screen using a chunked, race-free queue.
+ * Fixes Chromium cancel-then-speak drops, 15-second mid-sentence cutoffs, stuck `paused`
+ * state, GC drops, and aggressive watchdog termination.
  */
 export function speakText(text: string, options: SpeechOptions = {}): () => void {
   const { rate = 1, voiceURI, onStart, onEnd, onError } = options;
@@ -135,12 +222,14 @@ export function speakText(text: string, options: SpeechOptions = {}): () => void
     onEnd?.();
     return () => undefined;
   }
-  if (!text.trim()) {
+
+  const chunks = splitSpeechChunks(text);
+  if (chunks.length === 0) {
     onEnd?.();
     return () => undefined;
   }
 
-  const wasSpeaking = (() => {
+  const wasBusy = (() => {
     try {
       return window.speechSynthesis.speaking || window.speechSynthesis.pending;
     } catch {
@@ -148,81 +237,157 @@ export function speakText(text: string, options: SpeechOptions = {}): () => void
     }
   })();
 
+  // Cancel any prior run and claim a fresh monotonic run ID.
   cancelSpeech();
-
+  const runId = activeRunId;
   let settled = false;
-  let watchdog: ReturnType<typeof setTimeout> | null = null;
+  let startedEmitted = false;
+  let chunkIdx = 0;
 
-  const clearWatchdog = () => {
-    if (watchdog) {
-      clearTimeout(watchdog);
-      watchdog = null;
-    }
+  // Keep neural/cloud voices reliable: clamp TTS rate to [0.5, 2.2].
+  const clampedRate = Math.min(2.2, Math.max(0.5, rate));
+
+  const isAlive = () => !settled && runId === activeRunId;
+
+  const armWatchdog = (chunk: string) => {
+    if (watchdogTimer) clearTimeout(watchdogTimer);
+    const words = Math.max(1, chunk.split(/\s+/).length);
+    // Generous estimate (~1.6 words/sec + 4.5s slack) so slow voices never get chopped.
+    const ms = Math.round(((words / 1.6) * 1000) / clampedRate) + 4500;
+    watchdogTimer = setTimeout(
+      () => {
+        if (!isAlive()) return;
+        // If Chromium is still genuinely speaking this chunk, keep waiting instead of cutting it!
+        try {
+          if (window.speechSynthesis.speaking && !window.speechSynthesis.paused) {
+            armWatchdog(chunk);
+            return;
+          }
+        } catch {
+          // Proceed to finish if browser throws.
+        }
+        nextChunk();
+      },
+      Math.min(24_000, Math.max(4500, ms))
+    );
   };
 
-  const finish = () => {
-    if (settled) return;
+  const finishAll = () => {
+    if (!isAlive()) return;
     settled = true;
-    clearWatchdog();
+    clearTimers();
     activeUtterance = null;
     onEnd?.();
   };
 
-  const clampedRate = Math.min(3, Math.max(0.5, rate));
-  const wordCount = Math.max(1, text.trim().split(/\s+/).length);
-  const estimatedMs = Math.round(((wordCount / 2.2) * 1000) / clampedRate) + 3000;
-  watchdog = setTimeout(finish, Math.min(20_000, Math.max(2500, estimatedMs)));
+  const nextChunk = () => {
+    if (!isAlive()) return;
+    chunkIdx += 1;
+    if (chunkIdx >= chunks.length) {
+      finishAll();
+      return;
+    }
+    // Brief natural breath between sentences keeps cloud voices from clipping.
+    chunkGapTimer = setTimeout(() => {
+      if (isAlive()) speakChunk(chunkIdx);
+    }, 65);
+  };
 
-  const dispatch = () => {
-    if (settled) return;
+  const speakChunk = (idx: number) => {
+    if (!isAlive()) return;
+    const chunk = chunks[idx];
     try {
       if (window.speechSynthesis.paused) {
         window.speechSynthesis.resume();
       }
-      const utterance = new SpeechSynthesisUtterance(text);
+      const utterance = new SpeechSynthesisUtterance(chunk);
       utterance.rate = clampedRate;
+      utterance.pitch = 1;
       utterance.volume = 1;
       utterance.lang = "en-US";
+
       const chosen = pickVoice(voiceURI);
       if (chosen) {
         utterance.voice = chosen;
         utterance.lang = chosen.lang || "en-US";
       }
+
       activeUtterance = utterance;
+      armWatchdog(chunk);
 
       utterance.onstart = () => {
-        if (!settled) onStart?.();
+        if (!isAlive()) return;
+        armWatchdog(chunk);
+        if (!startedEmitted) {
+          startedEmitted = true;
+          onStart?.();
+        }
       };
-      utterance.onend = finish;
+
+      // Every spoken word refreshes the watchdog so live speech is never cut off.
+      utterance.onboundary = () => {
+        if (!isAlive()) return;
+        armWatchdog(chunk);
+      };
+
+      utterance.onend = () => {
+        if (!isAlive()) return;
+        if (watchdogTimer) {
+          clearTimeout(watchdogTimer);
+          watchdogTimer = null;
+        }
+        nextChunk();
+      };
+
       utterance.onerror = (evt) => {
+        if (!isAlive()) return;
         const errCode = (evt as SpeechSynthesisErrorEvent)?.error;
-        if (errCode && errCode !== "canceled" && errCode !== "interrupted") {
+        if (errCode === "canceled" || errCode === "interrupted") {
+          return;
+        }
+        if (errCode) {
           onError?.(`Voice playback blocked or unavailable (${errCode}).`);
         }
-        finish();
+        finishAll();
       };
 
       window.speechSynthesis.speak(utterance);
-      // Double-check Chromium unpause bug immediately after queueing.
       if (window.speechSynthesis.paused) {
         window.speechSynthesis.resume();
       }
     } catch {
       onError?.("Could not start browser voice synthesis.");
-      finish();
+      finishAll();
     }
   };
 
-  // Chromium silently drops `speak()` if invoked on the exact same tick as `cancel()`.
-  if (wasSpeaking) {
-    startTimer = setTimeout(dispatch, 50);
+  // Gentle Chromium keep-alive prevents silent stall on cloud voices after ~12-15s.
+  keepAliveTimer = setInterval(() => {
+    if (!isAlive() || !activeUtterance) return;
+    try {
+      if (window.speechSynthesis.paused) {
+        window.speechSynthesis.resume();
+      }
+    } catch {
+      // Ignore keep-alive failures.
+    }
+  }, 9000);
+
+  // Chromium silently drops or clips the first syllable if speak() fires immediately after cancel().
+  if (wasBusy) {
+    startTimer = setTimeout(() => {
+      if (isAlive()) speakChunk(0);
+    }, 90);
   } else {
-    dispatch();
+    speakChunk(0);
   }
 
   return () => {
-    settled = true;
-    clearWatchdog();
-    cancelSpeech();
+    if (runId === activeRunId) {
+      settled = true;
+      cancelSpeech();
+    } else {
+      settled = true;
+    }
   };
 }

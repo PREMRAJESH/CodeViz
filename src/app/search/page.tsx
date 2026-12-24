@@ -50,8 +50,8 @@ export default function SearchPage() {
         </div>
 
         {/* Search & Filters */}
-        <div className="grid grid-cols-1 md:grid-cols-[1fr_190px_170px] gap-3">
-          <div className="relative">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-[1fr_190px_170px] gap-3">
+          <div className="relative sm:col-span-2 md:col-span-1 min-w-0">
             <Search
               className="w-4 h-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2"
               aria-hidden="true"
@@ -62,7 +62,7 @@ export default function SearchPage() {
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search title, pattern, topic, or visual type..."
               aria-label="Search sheet problems"
-              className="w-full min-h-[44px] pl-9 pr-3 py-2 rounded-control border border-hairline bg-surface text-sm text-ink placeholder:text-ink-muted"
+              className="w-full min-h-[44px] pl-9 pr-3 py-2 rounded-control border border-hairline bg-surface text-base sm:text-sm text-ink placeholder:text-ink-muted"
             />
           </div>
 
@@ -70,7 +70,7 @@ export default function SearchPage() {
             value={stepFilter}
             onChange={(e) => setStepFilter(e.target.value)}
             aria-label="Filter by step"
-            className="min-h-[44px] px-3 py-2 rounded-control border border-hairline bg-surface text-sm text-ink"
+            className="w-full min-h-[44px] px-3 py-2 rounded-control border border-hairline bg-surface text-base sm:text-sm text-ink"
           >
             <option value="all">All 18 steps</option>
             {STRIVER_STEPS.map((s) => (
@@ -84,7 +84,7 @@ export default function SearchPage() {
             value={visualFilter}
             onChange={(e) => setVisualFilter(e.target.value)}
             aria-label="Filter by visual type"
-            className="min-h-[44px] px-3 py-2 rounded-control border border-hairline bg-surface text-sm text-ink"
+            className="w-full min-h-[44px] px-3 py-2 rounded-control border border-hairline bg-surface text-base sm:text-sm text-ink"
           >
             <option value="all">All renderers</option>
             {visualTypes.map((vt) => (
@@ -100,7 +100,7 @@ export default function SearchPage() {
             type="button"
             onClick={() => setOnlyBuilt((v) => !v)}
             aria-pressed={onlyBuilt}
-            className={`min-h-[36px] px-3 py-1.5 rounded-control border text-xs font-medium transition-colors ${
+            className={`min-h-[38px] px-3 py-1.5 rounded-control border text-xs font-medium transition-colors ${
               onlyBuilt
                 ? "bg-accent border-accent text-accent-ink"
                 : "bg-surface border-hairline text-ink-muted hover:text-ink"
@@ -125,8 +125,8 @@ export default function SearchPage() {
                 key={problem.id}
                 className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 py-3.5"
               >
-                <div className="min-w-0">
-                  <div className="text-sm font-medium text-ink">
+                <div className="min-w-0 flex-1">
+                  <div className="text-sm font-medium text-ink break-words">
                     <Link
                       href={`/lesson/${problem.lessonId ?? problem.id}`}
                       className="hover:text-accent transition-colors"
@@ -134,7 +134,7 @@ export default function SearchPage() {
                       {problem.title}
                     </Link>
                   </div>
-                  <div className="font-mono text-[11px] text-ink-muted mt-0.5">
+                  <div className="font-mono text-[11px] text-ink-muted mt-0.5 break-words">
                     Step {String(problem.step).padStart(2, "0")} · {problem.topic} ·{" "}
                     {problem.pattern} · {problem.difficulty} · {problem.visualType}
                     {!problem.lessonId && " · pattern lab"}
@@ -144,7 +144,7 @@ export default function SearchPage() {
                 <div className="flex items-center gap-4 shrink-0">
                   <Link
                     href={`/lesson/${problem.lessonId ?? problem.id}`}
-                    className={`inline-flex items-center gap-1 font-mono text-xs hover:underline whitespace-nowrap ${
+                    className={`inline-flex items-center gap-1 py-1 font-mono text-xs hover:underline whitespace-nowrap ${
                       problem.lessonId ? "text-accent" : "text-state-visited"
                     }`}
                   >
@@ -156,7 +156,7 @@ export default function SearchPage() {
                     target="_blank"
                     rel="noreferrer"
                     aria-label={`Reference for ${problem.title}`}
-                    className="p-1.5 text-ink-muted hover:text-ink transition-colors"
+                    className="p-2 text-ink-muted hover:text-ink transition-colors"
                   >
                     <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
                   </a>

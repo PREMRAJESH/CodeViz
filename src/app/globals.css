@@ -51,7 +51,8 @@ html,
 body {
   background-color: var(--cv-bg);
   color: var(--cv-text);
-  overflow-x: hidden;
+  overflow-x: clip;
+  -webkit-text-size-adjust: 100%;
   transition: background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
     color 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -65,30 +66,45 @@ body {
   outline-offset: 2px;
 }
 
-/* Accessible theme-aware timeline seek slider */
+/* Accessible theme-aware timeline seek slider with live progress fill */
 input[type="range"].cv-seek {
   -webkit-appearance: none;
   appearance: none;
   background: transparent;
   cursor: pointer;
-  min-height: 28px;
+  min-height: 36px;
+  touch-action: pan-y;
 }
 
 input[type="range"].cv-seek::-webkit-slider-runnable-track {
   height: 4px;
   border-radius: 9999px;
-  background: var(--cv-hairline);
+  background: linear-gradient(
+    to right,
+    var(--cv-accent) 0%,
+    var(--cv-accent) var(--cv-seek-pct, 0%),
+    var(--cv-hairline) var(--cv-seek-pct, 0%),
+    var(--cv-hairline) 100%
+  );
 }
 
 input[type="range"].cv-seek::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  margin-top: -6px;
-  width: 16px;
-  height: 16px;
+  margin-top: -7px;
+  width: 18px;
+  height: 18px;
   border-radius: 9999px;
   background: var(--cv-accent);
   border: 2px solid var(--cv-bg);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--cv-accent) 35%, transparent);
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 160ms ease;
+}
+
+input[type="range"].cv-seek:hover::-webkit-slider-thumb,
+input[type="range"].cv-seek:active::-webkit-slider-thumb {
+  transform: scale(1.16);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--cv-accent) 22%, transparent);
 }
 
 input[type="range"].cv-seek::-moz-range-track {
@@ -97,12 +113,19 @@ input[type="range"].cv-seek::-moz-range-track {
   background: var(--cv-hairline);
 }
 
+input[type="range"].cv-seek::-moz-range-progress {
+  height: 4px;
+  border-radius: 9999px;
+  background: var(--cv-accent);
+}
+
 input[type="range"].cv-seek::-moz-range-thumb {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   border-radius: 9999px;
   background: var(--cv-accent);
   border: 2px solid var(--cv-bg);
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* Quiet scrollbar */

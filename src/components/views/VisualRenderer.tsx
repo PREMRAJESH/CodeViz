@@ -13,6 +13,7 @@ import MatrixView from "./MatrixView";
 import QueueView from "./QueueView";
 import RecursionTreeView from "./RecursionTreeView";
 import StackView from "./StackView";
+import StoryDualView from "./StoryDualView";
 import TrieView from "./TrieView";
 
 interface VisualRendererProps {
@@ -54,5 +55,14 @@ export default function VisualRenderer({
       return <TrieView state={state} />;
     case "bits":
       return <BitsView state={state} />;
+    case "story-dual":
+      return (
+        <StoryDualView
+          state={state}
+          renderCompanion={(companion) => (
+            <VisualRenderer state={companion} surface={surface} compact={compact} />
+          )}
+        />
+      );
   }
 }

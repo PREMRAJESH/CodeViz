@@ -3,12 +3,11 @@
 import { motion } from "framer-motion";
 import type { HeapState } from "@/engine/types";
 import { StateLegend } from "@/components/ui/StateLegend";
+import { SVG_ORIGIN_STYLE, useMotionTuning } from "./motionConfig";
 
 interface HeapViewProps {
   state: HeapState;
 }
-
-const SPRING = { type: "spring", stiffness: 320, damping: 28 } as const;
 
 function computeHeapCoords(n: number): { x: number; y: number }[] {
   if (n === 0) return [];
@@ -28,6 +27,7 @@ function computeHeapCoords(n: number): { x: number; y: number }[] {
 }
 
 export default function HeapView({ state }: HeapViewProps) {
+  const { spring } = useMotionTuning();
   const {
     items,
     currentIndex,
@@ -104,7 +104,7 @@ export default function HeapView({ state }: HeapViewProps) {
     <div className="w-full space-y-6">
       {/* Tree representation — joint motion.g so value & index travel with the circle */}
       <div>
-        <div className="flex items-center justify-between font-mono text-[11px] text-ink-muted mb-1">
+        <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-ink-muted mb-1">
           <span>Complete Binary Tree</span>
           <span>left = 2i+1 · right = 2i+2</span>
         </div>
@@ -178,9 +178,23 @@ export default function HeapView({ state }: HeapViewProps) {
                   y: coords[idx].y,
                   scale: active ? 1.12 : 1,
                 }}
-                transition={SPRING}
-                style={{ originX: 0, originY: 0 }}
+                transition={spring}
+                style={SVG_ORIGIN_STYLE}
               >
+                {active && (
+                  <motion.circle
+                    cx={0}
+                    cy={0}
+                    r={7.8}
+                    fill="none"
+                    stroke={st.bg}
+                    strokeWidth={0.55}
+                    initial={{ opacity: 0, scale: 0.7 }}
+                    animate={{ opacity: 0.55, scale: 1 }}
+                    transition={spring}
+                    style={SVG_ORIGIN_STYLE}
+                  />
+                )}
                 <circle
                   cx={0}
                   cy={0}
@@ -188,7 +202,7 @@ export default function HeapView({ state }: HeapViewProps) {
                   fill={st.bg}
                   stroke={st.stroke}
                   strokeWidth={active ? 1.0 : 0.65}
-                  className="transition-colors duration-200"
+                  style={{ transition: "fill 220ms ease, stroke 220ms ease" }}
                 />
                 <text
                   x={0}
@@ -229,13 +243,13 @@ export default function HeapView({ state }: HeapViewProps) {
             return (
               <motion.div
                 key={`heap-arr-${item.id}`}
-                layout
+                layout="position"
                 animate={{ y: isSwapping ? -8 : 0 }}
-                transition={SPRING}
+                transition={spring}
                 className="flex flex-col items-center"
               >
                 <div
-                  className="min-w-[50px] px-2 py-2 rounded-control border text-center font-mono tabular-nums transition-colors duration-200"
+                  className="min-w-[42px] sm:min-w-[50px] px-1.5 sm:px-2 py-1.5 sm:py-2 rounded-control border text-center font-mono tabular-nums transition-colors duration-200"
                   style={{
                     backgroundColor: st.bg,
                     borderColor: st.stroke,

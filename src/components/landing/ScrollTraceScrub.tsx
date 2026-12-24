@@ -96,13 +96,13 @@ export default function ScrollTraceScrub() {
       className="border-b border-hairline bg-surface/50"
       aria-label="Scroll-driven five-layer execution showcase"
     >
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 py-20 sm:py-28">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 py-14 sm:py-28">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
           {/* Left column: 5 synchronized layer story */}
           <div className="lg:col-span-5 space-y-6">
             <div className="space-y-3">
               <p className="font-mono text-xs text-accent">Scroll to execute</p>
-              <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight leading-[1.1] text-balance">
+              <h2 className="text-2xl sm:text-4xl font-semibold tracking-tight leading-[1.1] text-balance">
                 Five synchronized layers on every single step.
               </h2>
               <p className="text-sm text-ink-muted leading-relaxed">
@@ -141,8 +141,8 @@ export default function ScrollTraceScrub() {
           </div>
 
           {/* Right column: sticky scrubbed live product frame */}
-          <div className="lg:col-span-7 lg:sticky lg:top-24">
-            <div className="rounded-sheet border border-hairline bg-canvas p-5 sm:p-6 space-y-5">
+          <div className="lg:col-span-7 lg:sticky lg:top-24 min-w-0">
+            <div className="rounded-sheet border border-hairline bg-canvas p-3.5 sm:p-6 space-y-4 sm:space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-ink-muted tabular-nums">
                 <span>Bubble Sort · live scroll scrub</span>
                 <span className="text-accent">
@@ -150,7 +150,7 @@ export default function ScrollTraceScrub() {
                 </span>
               </div>
 
-              <div className="rounded-control border border-hairline bg-surface p-4 min-h-[210px] flex items-center justify-center">
+              <div className="rounded-control border border-hairline bg-surface p-2.5 sm:p-4 min-h-[180px] sm:min-h-[210px] flex items-center justify-center overflow-x-auto">
                 {current && <VisualRenderer state={current.state} surface="dark" compact />}
               </div>
 

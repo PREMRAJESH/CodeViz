@@ -3,10 +3,10 @@
 import { motion } from "framer-motion";
 import type { GraphState } from "@/engine/types";
 import { StateLegend } from "@/components/ui/StateLegend";
-
-const SPRING = { type: "spring", stiffness: 320, damping: 26 } as const;
+import { SVG_ORIGIN_STYLE, useMotionTuning } from "./motionConfig";
 
 export default function GraphView({ state }: { state: GraphState }) {
+  const { spring } = useMotionTuning();
   const { nodes, edges, queue, order, activeNodeId } = state;
   const byId = new Map(nodes.map((n) => [n.id, n]));
 
@@ -62,8 +62,23 @@ export default function GraphView({ state }: { state: GraphState }) {
                 key={node.id}
                 initial={false}
                 animate={{ x: node.x, y: node.y, scale: isActive ? 1.16 : 1 }}
-                transition={SPRING}
+                transition={spring}
+                style={SVG_ORIGIN_STYLE}
               >
+                {isActive && (
+                  <motion.circle
+                    cx={0}
+                    cy={0}
+                    r={7.5}
+                    fill="none"
+                    stroke="var(--cv-state-comparing)"
+                    strokeWidth={0.55}
+                    initial={{ opacity: 0, scale: 0.7 }}
+                    animate={{ opacity: 0.6, scale: 1 }}
+                    transition={spring}
+                    style={SVG_ORIGIN_STYLE}
+                  />
+                )}
                 <circle
                   cx={0}
                   cy={0}
@@ -71,7 +86,7 @@ export default function GraphView({ state }: { state: GraphState }) {
                   fill={fill}
                   stroke={stroke}
                   strokeWidth={isActive ? 1.0 : 0.7}
-                  className="transition-colors duration-200"
+                  style={{ transition: "fill 220ms ease, stroke 220ms ease" }}
                 />
                 <text
                   x={0}
@@ -114,10 +129,10 @@ export default function GraphView({ state }: { state: GraphState }) {
                 {queue.map((id, idx) => (
                   <motion.span
                     key={`${id}-${idx}`}
-                    layout
+                    layout="position"
                     initial={{ opacity: 0, x: 8 }}
                     animate={{ opacity: 1, x: 0 }}
-                    transition={SPRING}
+                    transition={spring}
                     className={`font-mono text-xs px-2.5 py-1 rounded-control border tabular-nums ${
                       idx === 0
                         ? "bg-raised border-state-visited text-ink font-semibold"
@@ -142,7 +157,7 @@ export default function GraphView({ state }: { state: GraphState }) {
                     key={`${id}-${idx}`}
                     initial={{ opacity: 0, scale: 0.8 }}
                     animate={{ opacity: 1, scale: 1 }}
-                    transition={SPRING}
+                    transition={spring}
                     className="px-2.5 py-1 rounded-control bg-raised border border-state-final text-ink tabular-nums"
                   >
                     {id}

@@ -277,6 +277,73 @@ export interface BitsState {
   label: string;
 }
 
+export type StoryScenePayload =
+  | {
+      type: "frog-jump";
+      heights: number[];
+      frogIndex: number;
+      fromIndex: number | null;
+      dp: (number | null)[];
+      bestCost: number | null;
+    }
+  | {
+      type: "house-robber";
+      values: number[];
+      activeIndex: number | null;
+      robbed: number[];
+      skipped: number[];
+      dp: (number | null)[];
+    }
+  | {
+      type: "rain-water";
+      heights: number[];
+      water: number[];
+      left: number;
+      right: number;
+      leftMax: number;
+      rightMax: number;
+      totalWater: number;
+    }
+  | {
+      type: "rotting-oranges";
+      grid: number[][]; // 0 empty, 1 fresh, 2 rotten
+      minute: number;
+      freshCount: number;
+      newlyRotten: [number, number][];
+    }
+  | {
+      type: "stock-chart";
+      prices: number[];
+      day: number;
+      buyDay: number;
+      bestBuyDay: number;
+      bestSellDay: number;
+      maxProfit: number;
+    }
+  | {
+      type: "n-queens";
+      size: number;
+      queens: number[]; // row -> col (-1 if empty)
+      tryRow: number | null;
+      tryCol: number | null;
+      conflict: boolean;
+      solutions: number;
+    }
+  | {
+      type: "asteroids";
+      incoming: number[];
+      activeIndex: number | null;
+      survivors: number[];
+      collidedValue: number | null;
+    };
+
+export interface StoryDualState {
+  kind: "story-dual";
+  sceneTitle: string;
+  scene: StoryScenePayload;
+  companion: Exclude<VisualState, StoryDualState>;
+}
+
 export type VisualState =
   | ArraySortState
   | ArraySearchState
@@ -291,7 +358,8 @@ export type VisualState =
   | GraphState
   | DpTableState
   | TrieState
-  | BitsState;
+  | BitsState
+  | StoryDualState;
 
 export interface StepNarration {
   whatChanged: string;

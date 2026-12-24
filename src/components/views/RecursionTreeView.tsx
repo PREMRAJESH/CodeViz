@@ -4,10 +4,10 @@ import { motion } from "framer-motion";
 import type { RecursionTreeState } from "@/engine/types";
 import CallStackView from "./CallStackView";
 import { StateLegend } from "@/components/ui/StateLegend";
-
-const SPRING = { type: "spring", stiffness: 320, damping: 26 } as const;
+import { SVG_ORIGIN_STYLE, useMotionTuning } from "./motionConfig";
 
 export default function RecursionTreeView({ state }: { state: RecursionTreeState }) {
+  const { spring, duration } = useMotionTuning();
   const { nodes, activeId, callStack } = state;
   const byId = new Map(nodes.map((n) => [n.id, n]));
 
@@ -35,7 +35,8 @@ export default function RecursionTreeView({ state }: { state: RecursionTreeState
                 strokeWidth={activeId === node.id ? 0.95 : 0.6}
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                transition={{ duration: 0.2 }}
+                transition={{ duration }}
+                style={{ transition: "stroke 220ms ease, stroke-width 220ms ease" }}
               />
             );
           })}
@@ -60,8 +61,23 @@ export default function RecursionTreeView({ state }: { state: RecursionTreeState
                   x: node.x,
                   y: node.y,
                 }}
-                transition={SPRING}
+                transition={spring}
+                style={SVG_ORIGIN_STYLE}
               >
+                {node.state === "active" && (
+                  <motion.circle
+                    cx={0}
+                    cy={0}
+                    r={7.8}
+                    fill="none"
+                    stroke="var(--cv-state-comparing)"
+                    strokeWidth={0.55}
+                    initial={{ opacity: 0, scale: 0.7 }}
+                    animate={{ opacity: 0.6, scale: 1 }}
+                    transition={spring}
+                    style={SVG_ORIGIN_STYLE}
+                  />
+                )}
                 <circle
                   cx={0}
                   cy={0}
@@ -69,6 +85,7 @@ export default function RecursionTreeView({ state }: { state: RecursionTreeState
                   fill={fill}
                   stroke={node.state === "active" ? "var(--cv-text)" : "var(--cv-hairline)"}
                   strokeWidth={0.7}
+                  style={{ transition: "fill 220ms ease, stroke 220ms ease" }}
                 />
                 <text
                   x={0}

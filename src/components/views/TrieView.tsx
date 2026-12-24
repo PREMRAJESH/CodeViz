@@ -3,10 +3,10 @@
 import { motion } from "framer-motion";
 import type { TrieState } from "@/engine/types";
 import { StateLegend } from "@/components/ui/StateLegend";
-
-const SPRING = { type: "spring", stiffness: 320, damping: 26 } as const;
+import { SVG_ORIGIN_STYLE, useMotionTuning } from "./motionConfig";
 
 export default function TrieView({ state }: { state: TrieState }) {
+  const { spring, duration } = useMotionTuning();
   const { nodes, currentWord, operation, resultText, insertedWords } = state;
   const byId = new Map(nodes.map((n) => [n.id, n]));
 
@@ -64,7 +64,8 @@ export default function TrieView({ state }: { state: TrieState }) {
               strokeWidth={node.state === "default" ? 0.55 : 0.95}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              transition={{ duration: 0.22 }}
+              transition={{ duration }}
+              style={{ transition: "stroke 220ms ease, stroke-width 220ms ease" }}
             />
           );
         })}
@@ -98,8 +99,23 @@ export default function TrieView({ state }: { state: TrieState }) {
                 x: node.x,
                 y: node.y,
               }}
-              transition={SPRING}
+              transition={spring}
+              style={SVG_ORIGIN_STYLE}
             >
+              {(isActive || isCreated) && (
+                <motion.circle
+                  cx={0}
+                  cy={0}
+                  r={6.4}
+                  fill="none"
+                  stroke={fill}
+                  strokeWidth={0.5}
+                  initial={{ opacity: 0, scale: 0.7 }}
+                  animate={{ opacity: 0.55, scale: 1 }}
+                  transition={spring}
+                  style={SVG_ORIGIN_STYLE}
+                />
+              )}
               <circle
                 cx={0}
                 cy={0}
@@ -107,7 +123,7 @@ export default function TrieView({ state }: { state: TrieState }) {
                 fill={fill}
                 stroke={stroke}
                 strokeWidth={node.isEnd ? 1 : 0.65}
-                className="transition-colors duration-200"
+                style={{ transition: "fill 220ms ease, stroke 220ms ease" }}
               />
               <text
                 x={0}
@@ -148,7 +164,7 @@ export default function TrieView({ state }: { state: TrieState }) {
               key={w}
               initial={{ opacity: 0, scale: 0.85 }}
               animate={{ opacity: 1, scale: 1 }}
-              transition={SPRING}
+              transition={spring}
               className="px-2.5 py-0.5 rounded-control bg-raised border border-state-final text-ink"
             >
               {w}

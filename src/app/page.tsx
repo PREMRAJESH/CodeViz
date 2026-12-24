@@ -22,41 +22,47 @@ export default function HomePage() {
       <main>
         {/* Chapter 1: Product-Led Hero with live multi-engine workbench */}
         <section className="border-b border-hairline">
-          <div className="mx-auto max-w-6xl px-4 sm:px-6 pt-12 pb-16 sm:pt-16 sm:pb-20 space-y-10">
-            <div className="max-w-3xl space-y-5">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6 pt-8 pb-12 sm:pt-16 sm:pb-20 space-y-8 sm:space-y-10">
+            <div className="max-w-3xl space-y-4 sm:space-y-5">
               <p
                 data-hero-reveal
-                className="font-mono text-xs text-accent tabular-nums"
+                className="font-mono text-[11px] sm:text-xs text-accent tabular-nums"
               >
-                {stats.total} Striver A2Z problems visualized · 31 deterministic engines · 14 views
+                {stats.total} Striver A2Z problems visualized · 38 deterministic engines · 7 dual story labs
               </p>
               <h1
                 data-hero-reveal
-                className="text-4xl sm:text-5xl lg:text-[3.75rem] font-semibold tracking-tight leading-[1.05] text-balance"
+                className="text-3xl sm:text-5xl lg:text-[3.75rem] font-semibold tracking-tight leading-[1.06] text-balance"
               >
                 Watch every algorithm think, step by step.
               </h1>
               <p
                 data-hero-reveal
-                className="text-base sm:text-lg text-ink-muted leading-relaxed max-w-2xl"
+                className="text-sm sm:text-lg text-ink-muted leading-relaxed max-w-2xl"
               >
                 CodeViz executes real algorithms into immutable snapshots—synchronizing data
                 structure movement, C++, Java, and Python code lines, spoken narration, and live
                 counters on every frame.
               </p>
-              <div data-hero-reveal className="flex flex-wrap items-center gap-3 pt-1">
+              <div data-hero-reveal className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 pt-1">
                 <Link
                   href="/lesson/bubble-sort"
-                  className="inline-flex items-center gap-2 min-h-[46px] px-6 py-2.5 rounded-control bg-accent text-accent-ink text-sm font-semibold hover:opacity-90 transition-opacity whitespace-nowrap"
+                  className="inline-flex items-center justify-center gap-2 min-h-[46px] w-full sm:w-auto px-6 py-2.5 rounded-control bg-accent text-accent-ink text-sm font-semibold hover:opacity-90 transition-opacity whitespace-nowrap"
                 >
                   <span>Open live workspace</span>
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </Link>
                 <Link
                   href="/roadmap"
-                  className="inline-flex items-center gap-2 min-h-[46px] px-6 py-2.5 rounded-control border border-hairline bg-surface text-sm font-medium text-ink hover:border-ink-muted transition-colors whitespace-nowrap"
+                  className="inline-flex items-center justify-center gap-2 min-h-[46px] w-full sm:w-auto px-6 py-2.5 rounded-control border border-hairline bg-surface text-sm font-medium text-ink hover:border-ink-muted transition-colors whitespace-nowrap"
                 >
                   <span>Browse all {stats.total} problems</span>
+                </Link>
+                <Link
+                  href="/theory"
+                  className="inline-flex items-center justify-center gap-2 min-h-[46px] w-full sm:w-auto px-6 py-2.5 rounded-control border border-hairline bg-surface text-sm font-medium text-ink hover:border-ink-muted transition-colors whitespace-nowrap"
+                >
+                  <span>Read theory &amp; notes</span>
                 </Link>
               </div>
             </div>
@@ -89,7 +95,7 @@ export default function HomePage() {
             </div>
             <div data-reveal-item>
               <div className="font-mono text-3xl sm:text-4xl font-semibold text-state-final tabular-nums">
-                31
+                38
               </div>
               <div className="text-xs text-ink-muted mt-1.5">
                 Oracle-tested algorithm engines
@@ -97,10 +103,10 @@ export default function HomePage() {
             </div>
             <div data-reveal-item>
               <div className="font-mono text-3xl sm:text-4xl font-semibold text-ink tabular-nums">
-                14
+                7
               </div>
               <div className="text-xs text-ink-muted mt-1.5">
-                Animated data structure renderers
+                Dual-animation story labs
               </div>
             </div>
             <div data-reveal-item>
@@ -119,11 +125,11 @@ export default function HomePage() {
 
         {/* Chapter 4: Real live visualizers bento showcase */}
         <section className="border-b border-hairline">
-          <div className="mx-auto max-w-6xl px-4 sm:px-6 py-20 sm:py-24 space-y-10">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6 py-14 sm:py-24 space-y-8 sm:space-y-10">
             <div data-reveal className="flex flex-wrap items-end justify-between gap-4">
               <div className="max-w-xl space-y-2">
                 <p className="font-mono text-xs text-accent">Live renderers</p>
-                <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-balance">
+                <h2 className="text-2xl sm:text-4xl font-semibold tracking-tight text-balance">
                   Built for trees, graphs, heaps, matrices, and recursion.
                 </h2>
                 <p className="text-sm text-ink-muted leading-relaxed">
@@ -146,11 +152,11 @@ export default function HomePage() {
 
         {/* Chapter 5: Complete 18-step Striver A2Z index with scroll-animated density bars */}
         <section className="border-b border-hairline bg-surface/50">
-          <div className="mx-auto max-w-6xl px-4 sm:px-6 py-20 sm:py-24 space-y-10">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6 py-14 sm:py-24 space-y-8 sm:space-y-10">
             <div data-reveal className="flex flex-wrap items-end justify-between gap-4">
               <div className="max-w-2xl space-y-2">
                 <p className="font-mono text-xs text-accent">Complete curriculum</p>
-                <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-balance">
+                <h2 className="text-2xl sm:text-4xl font-semibold tracking-tight text-balance">
                   All 18 Striver A2Z steps, ready to run.
                 </h2>
                 <p className="text-sm text-ink-muted leading-relaxed">
@@ -207,14 +213,124 @@ export default function HomePage() {
           </div>
         </section>
 
+        {/* Chapter 5b: Theory & 3-Way Solutions showcase */}
+        <section className="border-b border-hairline">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6 py-14 sm:py-24 space-y-8 sm:space-y-10">
+            <div data-reveal className="flex flex-wrap items-end justify-between gap-4">
+              <div className="max-w-2xl space-y-2">
+                <p className="font-mono text-xs text-accent">Theory &amp; 3-way solutions</p>
+                <h2 className="text-2xl sm:text-4xl font-semibold tracking-tight text-balance">
+                  Study every topic, then compare Worst, Average, and Best.
+                </h2>
+                <p className="text-sm text-ink-muted leading-relaxed">
+                  Clean notes for all {STRIVER_STEPS.length} steps—patterns, edge cases, and
+                  complexity tables—paired with three-tier approaches and C++, Java, and Python code
+                  for all {stats.total} problems.
+                </p>
+              </div>
+              <Link
+                href="/theory"
+                className="inline-flex items-center gap-1.5 text-sm font-medium text-accent hover:underline whitespace-nowrap"
+              >
+                <span>Open theory notes</span>
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              </Link>
+            </div>
+
+            <div data-reveal-group className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div
+                data-reveal-item
+                className="p-5 rounded-sheet border border-state-swapping/40 bg-surface space-y-3"
+              >
+                <div className="flex items-center justify-between gap-2 font-mono text-[11px]">
+                  <span className="inline-flex items-center gap-1.5 text-state-swapping font-semibold">
+                    <span className="w-2 h-2 rounded-full bg-state-swapping" aria-hidden="true" />
+                    Worst Case · Brute Force
+                  </span>
+                  <span className="text-ink-muted">Two Sum</span>
+                </div>
+                <div className="text-base font-semibold text-ink">Nested Pairs</div>
+                <p className="text-xs text-ink-muted leading-relaxed">
+                  Tests every distinct pair (i, j) directly. Zero extra memory, ideal as a sanity
+                  check before optimizing.
+                </p>
+                <div className="pt-2 border-t border-hairline font-mono text-[11px] text-ink-muted flex justify-between tabular-nums">
+                  <span>Time: <span className="text-state-swapping">O(n²)</span></span>
+                  <span>Space: <span className="text-ink">O(1)</span></span>
+                </div>
+              </div>
+
+              <div
+                data-reveal-item
+                className="p-5 rounded-sheet border border-state-comparing/40 bg-surface space-y-3"
+              >
+                <div className="flex items-center justify-between gap-2 font-mono text-[11px]">
+                  <span className="inline-flex items-center gap-1.5 text-state-comparing font-semibold">
+                    <span className="w-2 h-2 rounded-full bg-state-comparing" aria-hidden="true" />
+                    Average Case · Better
+                  </span>
+                  <span className="text-ink-muted">Two Sum</span>
+                </div>
+                <div className="text-base font-semibold text-ink">Sort + Two Pointers</div>
+                <p className="text-xs text-ink-muted leading-relaxed">
+                  Sorts value-index pairs and narrows left/right pointers inward. Predictable
+                  without hash collisions.
+                </p>
+                <div className="pt-2 border-t border-hairline font-mono text-[11px] text-ink-muted flex justify-between tabular-nums">
+                  <span>Time: <span className="text-state-comparing">O(n log n)</span></span>
+                  <span>Space: <span className="text-ink">O(n)</span></span>
+                </div>
+              </div>
+
+              <div
+                data-reveal-item
+                className="p-5 rounded-sheet border border-state-final/40 bg-surface space-y-3"
+              >
+                <div className="flex items-center justify-between gap-2 font-mono text-[11px]">
+                  <span className="inline-flex items-center gap-1.5 text-state-final font-semibold">
+                    <span className="w-2 h-2 rounded-full bg-state-final" aria-hidden="true" />
+                    Best Case · Optimal
+                  </span>
+                  <span className="text-ink-muted">Two Sum</span>
+                </div>
+                <div className="text-base font-semibold text-ink">One-Pass Hash Map</div>
+                <p className="text-xs text-ink-muted leading-relaxed">
+                  Looks up target − nums[i] as you scan once. Instant O(1) hit on early match, O(n)
+                  average overall.
+                </p>
+                <div className="pt-2 border-t border-hairline font-mono text-[11px] text-ink-muted flex justify-between tabular-nums">
+                  <span>Time: <span className="text-state-final">O(1) / O(n)</span></span>
+                  <span>Space: <span className="text-ink">O(n)</span></span>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3 font-mono text-xs">
+              <span className="text-ink-muted">Jump straight to:</span>
+              <Link href="/theory#arrays" className="text-ink hover:text-accent underline decoration-hairline underline-offset-4 transition-colors">
+                Arrays
+              </Link>
+              <Link href="/theory#binary-search" className="text-ink hover:text-accent underline decoration-hairline underline-offset-4 transition-colors">
+                Binary Search
+              </Link>
+              <Link href="/theory#graphs" className="text-ink hover:text-accent underline decoration-hairline underline-offset-4 transition-colors">
+                Graphs
+              </Link>
+              <Link href="/theory#dp" className="text-ink hover:text-accent underline decoration-hairline underline-offset-4 transition-colors">
+                Dynamic Programming
+              </Link>
+            </div>
+          </div>
+        </section>
+
         {/* Chapter 6: Closing conversion section */}
         <section>
           <div
             data-reveal
-            className="mx-auto max-w-6xl px-4 sm:px-6 py-20 sm:py-24 flex flex-col lg:flex-row lg:items-end justify-between gap-8"
+            className="mx-auto max-w-6xl px-4 sm:px-6 py-14 sm:py-24 flex flex-col lg:flex-row lg:items-end justify-between gap-8"
           >
             <div className="max-w-2xl space-y-3">
-              <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight leading-[1.08] text-balance">
+              <h2 className="text-2xl sm:text-4xl font-semibold tracking-tight leading-[1.08] text-balance">
                 Stop memorizing dry code. Watch it execute.
               </h2>
               <p className="text-sm sm:text-base text-ink-muted leading-relaxed">
@@ -222,17 +338,17 @@ export default function HomePage() {
                 full light or dark contrast.
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 w-full sm:w-auto shrink-0">
               <Link
                 href="/lesson/bubble-sort"
-                className="inline-flex items-center gap-2 min-h-[46px] px-6 py-2.5 rounded-control bg-accent text-accent-ink text-sm font-semibold hover:opacity-90 transition-opacity whitespace-nowrap"
+                className="inline-flex items-center justify-center gap-2 min-h-[46px] w-full sm:w-auto px-6 py-2.5 rounded-control bg-accent text-accent-ink text-sm font-semibold hover:opacity-90 transition-opacity whitespace-nowrap"
               >
                 <span>Start visualizing</span>
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </Link>
               <Link
                 href="/roadmap"
-                className="inline-flex items-center gap-2 min-h-[46px] px-6 py-2.5 rounded-control border border-hairline bg-surface text-sm font-medium text-ink hover:border-ink-muted transition-colors whitespace-nowrap"
+                className="inline-flex items-center justify-center gap-2 min-h-[46px] w-full sm:w-auto px-6 py-2.5 rounded-control border border-hairline bg-surface text-sm font-medium text-ink hover:border-ink-muted transition-colors whitespace-nowrap"
               >
                 <span>Open A2Z sheet</span>
               </Link>
@@ -242,16 +358,19 @@ export default function HomePage() {
       </main>
 
       <footer className="border-t border-hairline bg-surface">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 py-8 flex flex-wrap items-center justify-between gap-4 text-xs text-ink-muted">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 py-8 pb-[max(2rem,env(safe-area-inset-bottom))] flex flex-wrap items-center justify-between gap-4 text-xs text-ink-muted">
           <span>CodeViz · Deterministic execution traces and original explanations.</span>
           <div className="flex items-center gap-6">
-            <Link href="/roadmap" className="hover:text-ink transition-colors">
+            <Link href="/roadmap" className="py-1.5 hover:text-ink transition-colors">
               Sheet
             </Link>
-            <Link href="/search" className="hover:text-ink transition-colors">
+            <Link href="/theory" className="py-1.5 hover:text-ink transition-colors">
+              Theory
+            </Link>
+            <Link href="/search" className="py-1.5 hover:text-ink transition-colors">
               Search
             </Link>
-            <Link href="/lesson/bubble-sort" className="hover:text-ink transition-colors">
+            <Link href="/lesson/bubble-sort" className="py-1.5 hover:text-ink transition-colors">
               Workspace
             </Link>
           </div>

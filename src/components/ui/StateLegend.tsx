@@ -22,7 +22,7 @@ export function StateLegend({
   const items = DEFAULT_ENTRIES.filter((entry) => roles.includes(entry.role));
   return (
     <div
-      className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-ink-muted"
+      className="flex flex-wrap items-center justify-center gap-x-3.5 sm:gap-x-5 gap-y-1.5 sm:gap-y-2 text-[11px] sm:text-xs text-ink-muted"
       aria-label="Visualization state key"
     >
       {items.map((item) => (

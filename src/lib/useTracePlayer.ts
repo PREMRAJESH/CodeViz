@@ -13,22 +13,22 @@ export const SPEED_OPTIONS: readonly PlaybackSpeed[] = [0.5, 1, 1.5, 2, 3, 4];
 
 interface UseTracePlayerOptions {
   totalSteps: number;
-  captionText: string;
+  getCaptionText: (index: number) => string;
+  captionKey?: string;
   active: boolean;
   initialSpeed?: PlaybackSpeed;
   initialMuted?: boolean;
   voiceURI?: string;
-  onStepChange?: (index: number) => void;
 }
 
 export function useTracePlayer({
   totalSteps,
-  captionText,
+  getCaptionText,
+  captionKey = "default",
   active,
   initialSpeed = 1,
   initialMuted = true,
   voiceURI = "",
-  onStepChange,
 }: UseTracePlayerOptions) {
   const [stepIndex, setStepIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -40,6 +40,11 @@ export function useTracePlayer({
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
 
   const cancelSpeechRef = useRef<(() => void) | null>(null);
+  const getCaptionRef = useRef(getCaptionText);
+  useEffect(() => {
+    getCaptionRef.current = getCaptionText;
+  }, [getCaptionText]);
+
   const safeIndex = Math.min(stepIndex, Math.max(0, totalSteps - 1));
 
   useEffect(() => {
@@ -58,6 +63,7 @@ export function useTracePlayer({
       clearTimeout(initTimer);
       unsub();
       cancelSpeechRef.current?.();
+      cancelSpeechRef.current = null;
       cancelSpeech();
     };
   }, []);
@@ -71,7 +77,7 @@ export function useTracePlayer({
 
   const speakNow = useCallback(
     (overrideText?: string) => {
-      const text = (overrideText ?? captionText).trim();
+      const text = (overrideText ?? getCaptionRef.current(safeIndex)).trim();
       if (!text) return;
       if (!isSpeechSupported()) {
         setSpeechAvailable(false);
@@ -88,7 +94,7 @@ export function useTracePlayer({
         onError: (msg) => setVoiceNotice(msg),
       });
     },
-    [captionText, speed, voiceURI]
+    [safeIndex, speed, voiceURI]
   );
 
   const goToStep = useCallback(
@@ -107,25 +113,26 @@ export function useTracePlayer({
       setIsPlaying(true);
       return;
     }
-    setIsPlaying((prev) => {
-      if (prev) stopSpeech();
-      return !prev;
-    });
+    if (isPlaying) {
+      stopSpeech();
+      setIsPlaying(false);
+      return;
+    }
+    setIsPlaying(true);
   }, [isPlaying, safeIndex, totalSteps, stopSpeech]);
 
   const toggleMute = useCallback(() => {
-    setMuted((prev) => {
-      const nextMuted = !prev;
-      if (nextMuted) {
-        stopSpeech();
-        setVoiceNotice(null);
-      } else {
-        // Trigger speech immediately on the user click gesture to unlock browser audio policies.
-        speakNow();
-      }
-      return nextMuted;
-    });
-  }, [stopSpeech, speakNow]);
+    const nextMuted = !muted;
+    setMuted(nextMuted);
+    if (nextMuted) {
+      stopSpeech();
+      setVoiceNotice(null);
+    } else if (!isPlaying) {
+      // Unlock browser audio policy on click gesture when paused.
+      // When playing, the playback effect below starts speech cleanly once (no double-fire cutoff).
+      speakNow();
+    }
+  }, [muted, isPlaying, stopSpeech, speakNow]);
 
   const pause = useCallback(() => {
     setIsPlaying(false);
@@ -141,56 +148,36 @@ export function useTracePlayer({
     [stopSpeech]
   );
 
-  const onStepChangeRef = useRef(onStepChange);
-  useEffect(() => {
-    onStepChangeRef.current = onStepChange;
-  }, [onStepChange]);
-
-  useEffect(() => {
-    onStepChangeRef.current?.(safeIndex);
-  }, [safeIndex]);
-
+  // Coordinated playback loop: reads exact caption synchronously for safeIndex so voice
+  // never starts with a stale step caption and gets cancelled mid-syllable.
   useEffect(() => {
     if (!isPlaying || !active || totalSteps === 0) return;
 
+    const caption = getCaptionRef.current(safeIndex).trim();
+    const isLast = safeIndex >= totalSteps - 1;
     const advance = () => {
       setStepIndex((prev) => (prev < totalSteps - 1 ? prev + 1 : prev));
     };
 
-    if (safeIndex >= totalSteps - 1) {
-      if (!muted && isSpeechSupported() && captionText.trim()) {
-        cancelSpeechRef.current = speakText(captionText, {
-          rate: speed,
-          voiceURI,
-          onStart: () => setIsSpeaking(true),
-          onEnd: () => {
-            setIsSpeaking(false);
-            setIsPlaying(false);
-          },
-          onError: (msg) => setVoiceNotice(msg),
-        });
-        return () => {
-          cancelSpeechRef.current?.();
-          cancelSpeechRef.current = null;
-          setIsSpeaking(false);
-        };
-      }
-      const stopTimer = setTimeout(() => setIsPlaying(false), 0);
-      return () => clearTimeout(stopTimer);
-    }
-
-    if (!muted && isSpeechSupported() && captionText.trim()) {
+    if (!muted && isSpeechSupported() && caption) {
       let gapTimer: ReturnType<typeof setTimeout> | null = null;
-      cancelSpeechRef.current = speakText(captionText, {
+      const pauseAfterMs = Math.max(180, Math.round(320 / Math.min(speed, 2)));
+
+      cancelSpeechRef.current = speakText(caption, {
         rate: speed,
         voiceURI,
         onStart: () => setIsSpeaking(true),
         onEnd: () => {
           setIsSpeaking(false);
-          gapTimer = setTimeout(advance, Math.max(120, Math.round(280 / Math.min(speed, 2))));
+          if (isLast) {
+            setIsPlaying(false);
+            return;
+          }
+          gapTimer = setTimeout(advance, pauseAfterMs);
         },
         onError: (msg) => setVoiceNotice(msg),
       });
+
       return () => {
         if (gapTimer) clearTimeout(gapTimer);
         cancelSpeechRef.current?.();
@@ -199,10 +186,15 @@ export function useTracePlayer({
       };
     }
 
-    const intervalMs = Math.max(180, Math.round(1050 / speed));
+    if (isLast) {
+      const stopTimer = setTimeout(() => setIsPlaying(false), 0);
+      return () => clearTimeout(stopTimer);
+    }
+
+    const intervalMs = Math.max(240, Math.round(1150 / speed));
     const timer = setTimeout(advance, intervalMs);
     return () => clearTimeout(timer);
-  }, [isPlaying, active, safeIndex, totalSteps, muted, speed, voiceURI, captionText]);
+  }, [isPlaying, active, safeIndex, totalSteps, muted, speed, voiceURI, captionKey]);
 
   return {
     stepIndex: safeIndex,

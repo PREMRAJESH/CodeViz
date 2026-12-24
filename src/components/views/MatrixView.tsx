@@ -3,10 +3,10 @@
 import { motion } from "framer-motion";
 import type { MatrixState } from "@/engine/types";
 import { StateLegend } from "@/components/ui/StateLegend";
-
-const SPRING = { type: "spring", stiffness: 320, damping: 26 } as const;
+import { useMotionTuning } from "./motionConfig";
 
 export default function MatrixView({ state }: { state: MatrixState }) {
+  const { spring } = useMotionTuning();
   const { values, activeCell, visitedCells, highlightCells, label } = state;
 
   const isPairIn = (list: [number, number][], r: number, c: number) =>
@@ -17,10 +17,10 @@ export default function MatrixView({ state }: { state: MatrixState }) {
       {label && <div className="font-mono text-xs text-ink-muted text-center">{label}</div>}
       <div className="overflow-x-auto pb-2">
         <div
-          className="inline-grid gap-1.5 mx-auto"
+          className="inline-grid gap-1 sm:gap-1.5 mx-auto"
           style={{
             display: "grid",
-            gridTemplateColumns: `repeat(${Math.max(1, state.cols)}, minmax(46px, 60px))`,
+            gridTemplateColumns: `repeat(${Math.max(1, state.cols)}, minmax(34px, 60px))`,
             justifyContent: "center",
           }}
         >
@@ -57,11 +57,15 @@ export default function MatrixView({ state }: { state: MatrixState }) {
               return (
                 <motion.div
                   key={`${r}-${c}`}
-                  layout
                   animate={{ scale: active ? 1.08 : 1 }}
-                  transition={SPRING}
-                  className="h-12 rounded-control border flex flex-col items-center justify-center font-mono tabular-nums transition-colors duration-200"
-                  style={style}
+                  transition={spring}
+                  className="h-10 sm:h-12 rounded-control border flex flex-col items-center justify-center font-mono tabular-nums transition-[background-color,border-color,color,box-shadow] duration-200"
+                  style={{
+                    ...style,
+                    boxShadow: active
+                      ? "0 0 14px color-mix(in srgb, var(--cv-state-comparing) 38%, transparent)"
+                      : undefined,
+                  }}
                 >
                   <span className="text-sm font-semibold leading-none">{val}</span>
                   <span className="text-[9px] opacity-70 mt-0.5">

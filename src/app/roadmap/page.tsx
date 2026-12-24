@@ -77,9 +77,9 @@ export default function RoadmapPage() {
         </div>
 
         {/* Interactive Filter Controls */}
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-hairline pb-6">
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex p-1 rounded-control bg-surface border border-hairline">
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 sm:gap-4 border-b border-hairline pb-6">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2">
+            <div className="flex flex-wrap p-1 rounded-control bg-surface border border-hairline max-w-full">
               {(
                 [
                   { id: "all", label: "All" },
@@ -92,7 +92,7 @@ export default function RoadmapPage() {
                   key={opt.id}
                   type="button"
                   onClick={() => setStatusFilter(opt.id)}
-                  className={`min-h-[34px] px-3 py-1.5 rounded-[6px] text-xs font-medium whitespace-nowrap transition-colors ${
+                  className={`min-h-[36px] px-2.5 sm:px-3 py-1.5 rounded-[6px] text-xs font-medium whitespace-nowrap transition-colors ${
                     statusFilter === opt.id
                       ? "bg-accent text-accent-ink"
                       : "text-ink-muted hover:text-ink"
@@ -103,13 +103,13 @@ export default function RoadmapPage() {
               ))}
             </div>
 
-            <div className="inline-flex p-1 rounded-control bg-surface border border-hairline">
+            <div className="flex flex-wrap p-1 rounded-control bg-surface border border-hairline max-w-full">
               {(["all", "Easy", "Medium", "Hard"] as const).map((diff) => (
                 <button
                   key={diff}
                   type="button"
                   onClick={() => setDifficultyFilter(diff)}
-                  className={`min-h-[34px] px-3 py-1.5 rounded-[6px] text-xs font-medium whitespace-nowrap transition-colors ${
+                  className={`min-h-[36px] px-2.5 sm:px-3 py-1.5 rounded-[6px] text-xs font-medium whitespace-nowrap transition-colors ${
                     difficultyFilter === diff
                       ? "bg-raised text-ink"
                       : "text-ink-muted hover:text-ink"
@@ -121,14 +121,14 @@ export default function RoadmapPage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 w-full sm:w-auto">
             <select
               value={activeStep === "all" ? "all" : String(activeStep)}
               onChange={(e) =>
                 setActiveStep(e.target.value === "all" ? "all" : Number(e.target.value))
               }
               aria-label="Filter by step"
-              className="min-h-[40px] px-3 py-2 rounded-control border border-hairline bg-surface text-xs text-ink"
+              className="flex-1 sm:flex-none min-w-0 min-h-[42px] px-3 py-2 rounded-control border border-hairline bg-surface text-xs text-ink"
             >
               <option value="all">All 18 steps</option>
               {STRIVER_STEPS.map((s) => (
@@ -137,7 +137,7 @@ export default function RoadmapPage() {
                 </option>
               ))}
             </select>
-            <span className="font-mono text-xs text-ink-muted tabular-nums whitespace-nowrap">
+            <span className="font-mono text-xs text-ink-muted tabular-nums whitespace-nowrap shrink-0">
               {visibleCount} shown
             </span>
           </div>
@@ -205,7 +205,7 @@ export default function RoadmapPage() {
                                   : `Mark ${problem.title} as done`
                               }
                               aria-pressed={isDone}
-                              className={`mt-0.5 w-6 h-6 rounded-[6px] border flex items-center justify-center shrink-0 transition-colors ${
+                              className={`mt-0.5 w-8 h-8 sm:w-6 sm:h-6 rounded-[6px] border flex items-center justify-center shrink-0 transition-colors ${
                                 isDone
                                   ? "bg-accent border-accent text-accent-ink"
                                   : "border-hairline bg-surface hover:border-ink-muted"
@@ -218,12 +218,12 @@ export default function RoadmapPage() {
                               <div className="flex flex-wrap items-baseline gap-x-2">
                                 <Link
                                   href={`/lesson/${problem.lessonId ?? problem.id}`}
-                                  className="text-sm font-medium text-ink hover:text-accent transition-colors"
+                                  className="text-sm font-medium text-ink hover:text-accent transition-colors break-words"
                                 >
                                   {problem.title}
                                 </Link>
                               </div>
-                              <div className="font-mono text-[11px] text-ink-muted mt-0.5">
+                              <div className="font-mono text-[11px] text-ink-muted mt-0.5 break-words">
                                 {problem.topic} · {problem.pattern} ·{" "}
                                 <span className={diffColor}>{problem.difficulty}</span> ·{" "}
                                 {problem.visualType}
@@ -232,10 +232,10 @@ export default function RoadmapPage() {
                             </div>
                           </div>
 
-                          <div className="flex items-center gap-4 shrink-0 pl-9 sm:pl-0">
+                          <div className="flex items-center gap-4 shrink-0 pl-11 sm:pl-0">
                             <Link
                               href={`/lesson/${problem.lessonId ?? problem.id}`}
-                              className={`inline-flex items-center gap-1 font-mono text-xs hover:underline whitespace-nowrap ${
+                              className={`inline-flex items-center gap-1 py-1 font-mono text-xs hover:underline whitespace-nowrap ${
                                 problem.lessonId ? "text-accent" : "text-state-visited"
                               }`}
                             >
@@ -247,7 +247,7 @@ export default function RoadmapPage() {
                               target="_blank"
                               rel="noreferrer"
                               aria-label={`Reference sheet for ${problem.title}`}
-                              className="p-1.5 text-ink-muted hover:text-ink transition-colors"
+                              className="p-2 text-ink-muted hover:text-ink transition-colors"
                             >
                               <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
                             </a>

@@ -4,14 +4,14 @@ import { motion } from "framer-motion";
 import type { BinaryTreeState } from "@/engine/types";
 import CallStackView from "./CallStackView";
 import { StateLegend } from "@/components/ui/StateLegend";
+import { SVG_ORIGIN_STYLE, useMotionTuning } from "./motionConfig";
 
 interface BinaryTreeViewProps {
   state: BinaryTreeState;
 }
 
-const SPRING = { type: "spring", stiffness: 320, damping: 26 } as const;
-
 export default function BinaryTreeView({ state }: BinaryTreeViewProps) {
+  const { spring } = useMotionTuning();
   const { order, nodes, activeId, visitedIds, output, callStack } = state;
   const byId = new Map(nodes.map((n) => [n.id, n]));
 
@@ -82,8 +82,23 @@ export default function BinaryTreeView({ state }: BinaryTreeViewProps) {
                     key={node.id}
                     initial={false}
                     animate={{ x: node.x, y: node.y, scale: isActive ? 1.15 : 1 }}
-                    transition={SPRING}
+                    transition={spring}
+                    style={SVG_ORIGIN_STYLE}
                   >
+                    {isActive && (
+                      <motion.circle
+                        cx={0}
+                        cy={0}
+                        r={7.8}
+                        fill="none"
+                        stroke="var(--cv-state-comparing)"
+                        strokeWidth={0.55}
+                        initial={{ opacity: 0, scale: 0.7 }}
+                        animate={{ opacity: 0.6, scale: 1 }}
+                        transition={spring}
+                        style={SVG_ORIGIN_STYLE}
+                      />
+                    )}
                     <circle
                       cx={0}
                       cy={0}
@@ -91,7 +106,7 @@ export default function BinaryTreeView({ state }: BinaryTreeViewProps) {
                       fill={fill}
                       stroke={stroke}
                       strokeWidth={isActive ? 1.0 : 0.7}
-                      className="transition-colors duration-200"
+                      style={{ transition: "fill 220ms ease, stroke 220ms ease" }}
                     />
                     <text
                       x={0}
@@ -132,7 +147,7 @@ export default function BinaryTreeView({ state }: BinaryTreeViewProps) {
                 key={`${idx}-${val}`}
                 initial={{ opacity: 0, scale: 0.75, y: 4 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
-                transition={SPRING}
+                transition={spring}
                 className="font-mono text-xs font-semibold px-2.5 py-1 rounded-control bg-raised border border-state-final text-ink tabular-nums"
               >
                 {val}

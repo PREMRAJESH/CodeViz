@@ -2,10 +2,10 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import type { QueueState } from "@/engine/types";
-
-const SPRING = { type: "spring", stiffness: 320, damping: 26 } as const;
+import { useMotionTuning } from "./motionConfig";
 
 export default function QueueView({ state }: { state: QueueState }) {
+  const { snappy } = useMotionTuning();
   const { items, activeIndex, label = "FIFO Queue (front → back)" } = state;
 
   return (
@@ -25,11 +25,11 @@ export default function QueueView({ state }: { state: QueueState }) {
               return (
                 <motion.div
                   key={item.id}
-                  layout
+                  layout="position"
                   initial={{ opacity: 0, x: 16, scale: 0.9 }}
                   animate={{ opacity: 1, x: 0, scale: 1 }}
                   exit={{ opacity: 0, x: -16, scale: 0.9 }}
-                  transition={SPRING}
+                  transition={snappy}
                   className={`px-3 py-1.5 rounded-control border font-mono text-xs font-semibold flex flex-col items-center min-w-[46px] ${
                     isActive || isFront
                       ? "bg-raised border-state-visited text-ink"
